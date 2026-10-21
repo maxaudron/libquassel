@@ -2,7 +2,7 @@ use tokio_test::assert_ready;
 use tokio_test::task;
 use tokio_util::codec::*;
 
-use futures::{pin_mut, Stream};
+use futures::{Stream, pin_mut};
 
 use crate::frame::*;
 
@@ -67,7 +67,7 @@ fn quasselcodec_set_options() {
     let mut codec = QuasselCodec::default();
 
     assert_eq!(codec.max_frame_length(), 64 * 1024 * 1024);
-    assert_eq!(codec.compression(), false);
+    assert!(!codec.compression());
     assert_eq!(codec.compression_level(), Compression::default());
 
     codec.set_max_frame_length(42);
@@ -75,7 +75,7 @@ fn quasselcodec_set_options() {
     codec.set_compression_level(Compression::best());
 
     assert_eq!(codec.max_frame_length(), 42);
-    assert_eq!(codec.compression(), true);
+    assert!(codec.compression());
     assert_eq!(codec.compression_level(), Compression::best());
 }
 
@@ -87,15 +87,15 @@ fn quasselcodec_write_oversized() {
         Builder::new()
             .write_error(std::io::Error::new(
                 std::io::ErrorKind::InvalidInput,
-                QuasselCodecError { _priv: () },
+                QuasselCodecError::InvalidFrameLength,
             ))
             .build(),
         QuasselCodec::builder().max_frame_length(5).new_codec(),
     );
 
     tokio_test::block_on(async move {
-        let res = io.send(b"abcdefghi".to_vec()).await.map_err(|e| e.kind());
-        let want = Err(std::io::ErrorKind::InvalidInput);
+        let res = io.send(b"abcdefghi".to_vec()).await;
+        let want = Err(QuasselCodecError::ExeededMaxFrameLength(9));
 
         assert_eq!(want, res);
     });
@@ -111,8 +111,8 @@ fn quasselcodec_read_oversized() {
     );
 
     tokio_test::block_on(async move {
-        let res = io.next().await?.map_err(|e| e.kind());
-        let want = Err(std::io::ErrorKind::InvalidData);
+        let res = io.next().await.unwrap();
+        let want = Err(QuasselCodecError::ExeededMaxFrameLength(9));
 
         assert_eq!(want, res);
     });
@@ -170,7 +170,7 @@ fn write_single_frame() {
     );
 
     tokio_test::block_on(async move {
-        io.send(b"abcdefghi".to_vec()).await?;
+        assert!(io.send(b"abcdefghi".to_vec()).await.is_ok());
     });
 }
 
@@ -188,9 +188,9 @@ fn write_multi_frame() {
     );
 
     tokio_test::block_on(async move {
-        io.send(b"abcdefghi".to_vec()).await?;
-        io.send(b"123".to_vec()).await?;
-        io.send(b"hello world".to_vec()).await?;
+        assert!(io.send(b"abcdefghi".to_vec()).await.is_ok());
+        assert!(io.send(b"123".to_vec()).await.is_ok());
+        assert!(io.send(b"hello world".to_vec()).await.is_ok());
     });
 }
 
@@ -206,6 +206,6 @@ fn write_single_frame_compressed() {
     );
 
     tokio_test::block_on(async move {
-        io.send(b"abcdefghi".to_vec()).await?;
+        assert!(io.send(b"abcdefghi".to_vec()).await.is_ok());
     });
 }

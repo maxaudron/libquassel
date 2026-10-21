@@ -1,9 +1,8 @@
-use std::error::Error as StdError;
-use std::fmt;
-use std::io::{self, Cursor};
+use std::io::Cursor;
 
 use bytes::{Buf, BufMut, BytesMut};
 
+use thiserror::Error;
 use tokio::io::{AsyncRead, AsyncWrite};
 
 use tokio_util::codec::{Decoder, Encoder, Framed, FramedRead, FramedWrite};
@@ -18,7 +17,7 @@ use flate2::FlushDecompress;
 mod tests;
 
 /// Builder for the QuasselCodec
-#[derive(Debug, Clone, Copy)]
+#[derive(Default, Debug, Clone, Copy)]
 pub struct Builder {
     /// Enable or Disable Compression
     compression: bool,
@@ -30,9 +29,30 @@ pub struct Builder {
 }
 
 // An error when the number of bytes read is more than max frame length.
-#[derive(PartialEq)]
-pub struct QuasselCodecError {
-    _priv: (),
+#[derive(Debug, Error)]
+pub enum QuasselCodecError {
+    #[error("field exceeded the maximum length allowed for a frame: {0}")]
+    ExeededMaxFrameLength(u64),
+    #[error("frame had invalid length")]
+    InvalidFrameLength,
+    #[error("no data decoded")]
+    NoDataDecoded,
+
+    #[error("failed to decompress data: {0}")]
+    FlateDecompressError(#[from] flate2::DecompressError),
+    #[error("failed to decompress data: {0}")]
+    FlateCompressError(#[from] flate2::CompressError),
+    #[error("io error: {0}")]
+    IOError(#[from] std::io::Error),
+}
+
+impl PartialEq for QuasselCodecError {
+    fn eq(&self, other: &Self) -> bool {
+        match (self, other) {
+            (Self::ExeededMaxFrameLength(l0), Self::ExeededMaxFrameLength(r0)) => l0 == r0,
+            _ => core::mem::discriminant(self) == core::mem::discriminant(other),
+        }
+    }
 }
 
 /// QuasselCodec provides the base layer of frameing and compression
@@ -93,7 +113,7 @@ impl QuasselCodec {
         self.builder.compression_level(val);
     }
 
-    fn decode_head(&mut self, src: &mut BytesMut) -> io::Result<Option<usize>> {
+    fn decode_head(&mut self, src: &mut BytesMut) -> Result<Option<usize>, QuasselCodecError> {
         let head_len = 4;
 
         if src.len() < head_len {
@@ -107,10 +127,7 @@ impl QuasselCodec {
             let field_len = src.get_uint(head_len);
 
             if field_len > self.builder.max_frame_len as u64 {
-                return Err(io::Error::new(
-                    io::ErrorKind::InvalidData,
-                    QuasselCodecError { _priv: () },
-                ));
+                return Err(QuasselCodecError::ExeededMaxFrameLength(field_len));
             }
 
             // The check above ensures there is no overflow
@@ -127,34 +144,33 @@ impl QuasselCodec {
         Ok(Some(field_len))
     }
 
-    fn decode_data(&self, n: usize, src: &mut BytesMut) -> io::Result<Option<BytesMut>> {
+    fn decode_data(&self, n: usize, src: &mut BytesMut) -> Option<BytesMut> {
         // At this point, the buffer has already had the required capacity
         // reserved. All there is to do is read.
         if src.len() < n {
-            return Ok(None);
+            return None;
         }
 
-        Ok(Some(src.split_to(n)))
+        Some(src.split_to(n))
     }
 }
 
 impl Decoder for QuasselCodec {
     type Item = BytesMut;
-    type Error = io::Error;
+    type Error = QuasselCodecError;
 
-    fn decode(&mut self, src: &mut BytesMut) -> Result<Option<BytesMut>, io::Error> {
+    fn decode(&mut self, src: &mut BytesMut) -> Result<Option<BytesMut>, Self::Error> {
         // Create Unified Buffer for compressed and not compressed datastream
         let mut buf: &mut BytesMut = &mut BytesMut::new();
 
-        if self.builder.compression == true {
+        if self.builder.compression {
             // Buffer to shove uncompressed stream into
             let mut msg = Vec::with_capacity(self.builder.max_frame_len);
 
             let before_in = self.decomp.total_in();
             let before_out = self.decomp.total_out();
 
-            self.decomp
-                .decompress_vec(&src, &mut msg, FlushDecompress::None)?;
+            self.decomp.decompress_vec(src, &mut msg, FlushDecompress::None)?;
             // Clear the src buffer, decompress() only peeks at content.
             // without this we will endlessly loop over the same frame.
             src.clear();
@@ -162,7 +178,9 @@ impl Decoder for QuasselCodec {
             let after_in = self.decomp.total_in();
             let after_out = self.decomp.total_out();
 
-            let len = (after_out - before_out).try_into()?;
+            let len = (after_out - before_out)
+                .try_into()
+                .map_err(|_| QuasselCodecError::InvalidFrameLength)?;
 
             // Reserve length of uncompressed stream
             // and put bytes into there
@@ -183,7 +201,7 @@ impl Decoder for QuasselCodec {
             DecodeState::Data(n) => n,
         };
 
-        match self.decode_data(n, buf)? {
+        match self.decode_data(n, buf) {
             Some(data) => {
                 // Update the decode state
                 self.state = DecodeState::Head;
@@ -199,18 +217,15 @@ impl Decoder for QuasselCodec {
 }
 
 impl Encoder<Vec<u8>> for QuasselCodec {
-    type Error = io::Error;
+    type Error = QuasselCodecError;
 
-    fn encode(&mut self, data: Vec<u8>, dst: &mut BytesMut) -> Result<(), io::Error> {
+    fn encode(&mut self, data: Vec<u8>, dst: &mut BytesMut) -> Result<(), Self::Error> {
         let buf = &mut BytesMut::new();
 
-        let n = (&data).len();
+        let n = data.len();
 
         if n > self.builder.max_frame_len {
-            return Err(io::Error::new(
-                io::ErrorKind::InvalidInput,
-                QuasselCodecError { _priv: () },
-            ));
+            return Err(QuasselCodecError::ExeededMaxFrameLength(n as u64));
         }
 
         // Reserve capacity in the destination buffer to fit the frame and
@@ -233,7 +248,11 @@ impl Encoder<Vec<u8>> for QuasselCodec {
             let after_in = self.comp.total_in();
             let after_out = self.comp.total_out();
 
-            cbuf.truncate((after_out - before_out).try_into()?);
+            cbuf.truncate(
+                (after_out - before_out)
+                    .try_into()
+                    .map_err(|_| QuasselCodecError::InvalidFrameLength)?,
+            );
             *dst = BytesMut::from(&cbuf[..]);
         } else {
             *dst = buf.clone();
@@ -400,19 +419,3 @@ impl Builder {
         Framed::new(inner, self.new_codec())
     }
 }
-
-// ===== impl LengthDelimitedCodecError =====
-
-impl fmt::Debug for QuasselCodecError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.debug_struct("QuasselCodecError").finish()
-    }
-}
-
-impl fmt::Display for QuasselCodecError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str("frame size too big")
-    }
-}
-
-impl StdError for QuasselCodecError {}
