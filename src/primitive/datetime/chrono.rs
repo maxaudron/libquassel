@@ -54,10 +54,10 @@ where
         values.extend(self.time().serialize()?);
 
         let offset = self.offset().fix();
-        if offset == *LOCAL_OFFSET {
-            values.extend(u8::serialize(&(TimeSpec::LocalUnknown as u8))?);
-        } else if offset == *UTC_OFFSET {
+        if offset == *UTC_OFFSET {
             values.extend(u8::serialize(&(TimeSpec::UTC as u8))?);
+        } else if offset == *LOCAL_OFFSET {
+            values.extend(u8::serialize(&(TimeSpec::LocalUnknown as u8))?);
         } else {
             values.extend(u8::serialize(&(TimeSpec::OffsetFromUTC as u8))?);
             values.extend(i32::serialize(&self.offset().fix().local_minus_utc())?);

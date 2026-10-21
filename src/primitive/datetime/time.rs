@@ -37,8 +37,13 @@ impl Serialize for OffsetDateTime {
         let time = duration.whole_milliseconds();
 
         values.extend(i32::serialize(&(time as i32))?);
-        values.extend(u8::serialize(&(TimeSpec::OffsetFromUTC as u8))?);
-        values.extend(i32::serialize(&self.offset().whole_seconds())?);
+
+        if self.offset().is_utc() {
+            values.extend(u8::serialize(&(TimeSpec::UTC as u8))?);
+        } else {
+            values.extend(u8::serialize(&(TimeSpec::OffsetFromUTC as u8))?);
+            values.extend(i32::serialize(&self.offset().whole_seconds())?);
+        }
 
         Ok(values)
     }
@@ -60,13 +65,13 @@ impl Deserialize for OffsetDateTime {
         }
 
         let offset = match zone {
+            TimeSpec::UTC => UtcOffset::UTC,
             TimeSpec::LocalUnknown | TimeSpec::LocalStandard | TimeSpec::LocalDST => {
                 UtcOffset::current_local_offset().unwrap_or_else(|_| {
                     log::warn!("could not get local offset defaulting to utc");
                     UtcOffset::UTC
                 })
             }
-            TimeSpec::UTC => UtcOffset::UTC,
             TimeSpec::OffsetFromUTC => {
                 let (_, tmp_offset) = i32::parse(&b[9..13])?;
                 pos += 4;
@@ -142,7 +147,7 @@ impl VariantType for Time {
 }
 
 #[test]
-pub fn datetime_serialize() {
+pub fn datetime_serialize_offset() {
     let datetime = DateTime::parse(
         "2020-02-19 13:00 +0200",
         time::macros::format_description!(
@@ -158,7 +163,23 @@ pub fn datetime_serialize() {
 }
 
 #[test]
-pub fn datetime_deserialize() {
+pub fn datetime_serialize_utc() {
+    let datetime = DateTime::parse(
+        "2020-02-19 13:00 +0000",
+        time::macros::format_description!(
+            "[year]-[month]-[day] [hour]:[minute] [offset_hour sign:mandatory][offset_minute]"
+        ),
+    )
+    .unwrap();
+
+    let sers = datetime.serialize().unwrap();
+    let bytes = vec![0, 37, 133, 19, 2, 202, 28, 128, 2];
+
+    assert_eq!(sers, bytes)
+}
+
+#[test]
+pub fn datetime_deserialize_offset() {
     let datetime = DateTime::parse(
         "2020-02-19 13:00 +0200",
         time::macros::format_description!(
@@ -168,6 +189,22 @@ pub fn datetime_deserialize() {
     .unwrap();
 
     let bytes = vec![0, 37, 133, 19, 2, 202, 28, 128, 3, 0, 0, 28, 32];
+    let (_, res): (usize, DateTime) = Deserialize::parse(&bytes).unwrap();
+
+    assert_eq!(res, datetime)
+}
+
+#[test]
+pub fn datetime_deserialize_utc() {
+    let datetime = DateTime::parse(
+        "2020-02-19 13:00 +0000",
+        time::macros::format_description!(
+            "[year]-[month]-[day] [hour]:[minute] [offset_hour sign:mandatory][offset_minute]"
+        ),
+    )
+    .unwrap();
+
+    let bytes = vec![0, 37, 133, 19, 2, 202, 28, 128, 2];
     let (_, res): (usize, DateTime) = Deserialize::parse(&bytes).unwrap();
 
     assert_eq!(res, datetime)
