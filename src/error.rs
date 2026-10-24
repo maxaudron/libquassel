@@ -37,8 +37,8 @@ pub enum ProtocolError {
     TimeError(#[from] time::error::ComponentRange),
     #[error("undefined local time")]
     UndefinedLocalTime,
-    #[error("timestamp out of range when creating DateTime")]
-    TimestampOutOfRange,
+    #[error("timestamp {0} out of range when creating DateTime")]
+    TimestampOutOfRange(i64),
     #[error("i32 timestamp has overflown, consider updating, like everything")]
     TimeStampOverflow,
     #[error("failed to parse int: {0}")]

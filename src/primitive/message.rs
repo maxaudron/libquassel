@@ -87,6 +87,7 @@ impl Deserialize for Message {
 
         let timestamp = if Feature::LongTime.enabled()? {
             let (parsed, temp_timestamp) = i64::parse(&b[pos..])?;
+            tracing::debug!("timestamp: {temp_timestamp}");
             pos += parsed;
             DateTime::from_i64(temp_timestamp)?
         } else {

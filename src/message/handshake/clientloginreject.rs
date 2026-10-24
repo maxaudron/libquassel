@@ -16,7 +16,7 @@ impl HandshakeSerialize for ClientLoginReject {
             "MsgType".to_string(),
             Variant::String("ClientLoginReject".to_string()),
         );
-        values.insert("ErrorString".to_string(), Variant::String(self.error.clone()));
+        values.insert("Error".to_string(), Variant::String(self.error.clone()));
         HandshakeSerialize::serialize(&values)
     }
 }
@@ -24,11 +24,12 @@ impl HandshakeSerialize for ClientLoginReject {
 impl TryFrom<VariantMap> for ClientLoginReject {
     type Error = ProtocolError;
 
+    #[tracing::instrument(level = "trace")]
     fn try_from(mut input: VariantMap) -> Result<Self, Self::Error> {
         Ok(ClientLoginReject {
             error: input
-                .remove("ErrorString")
-                .ok_or_else(|| ProtocolError::MissingField("ErrorString".to_string()))?
+                .remove("Error")
+                .ok_or_else(|| ProtocolError::MissingField("Error".to_string()))?
                 .try_into()?,
         })
     }

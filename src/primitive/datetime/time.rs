@@ -22,8 +22,7 @@ impl super::DateTimeTools for DateTime {
     }
 
     fn from_i64(timestamp: i64) -> Result<Self> {
-        DateTime::from_unix_timestamp(timestamp)
-            .map_err(|_| ProtocolError::TimestampOutOfRange)
+        DateTime::from_unix_timestamp(timestamp).map_err(|_| ProtocolError::TimestampOutOfRange(timestamp))
     }
 }
 
@@ -146,80 +145,103 @@ impl VariantType for Time {
     const TYPE: u32 = primitive::QTIME;
 }
 
-#[test]
-pub fn datetime_serialize_offset() {
-    let datetime = DateTime::parse(
-        "2020-02-19 13:00 +0200",
-        time::macros::format_description!(
-            "[year]-[month]-[day] [hour]:[minute] [offset_hour sign:mandatory][offset_minute]"
-        ),
-    )
-    .unwrap();
+#[cfg(test)]
+mod tests {
+    use crate::primitive::DateTimeTools;
 
-    let sers = datetime.serialize().unwrap();
-    let bytes = vec![0, 37, 133, 19, 2, 202, 28, 128, 3, 0, 0, 28, 32];
+    use super::*;
 
-    assert_eq!(sers, bytes)
-}
+    #[test]
+    pub fn datetime_serialize_unix() {
+        let ts: i64 = 1582110000;
+        let timestamp = <DateTime as primitive::DateTimeTools>::from_i64(ts).unwrap();
+        let datetime = DateTime::parse(
+            "2020-02-19 11:00 +0000",
+            time::macros::format_description!(
+                "[year]-[month]-[day] [hour]:[minute] [offset_hour sign:mandatory][offset_minute]"
+            ),
+        )
+        .unwrap();
 
-#[test]
-pub fn datetime_serialize_utc() {
-    let datetime = DateTime::parse(
-        "2020-02-19 13:00 +0000",
-        time::macros::format_description!(
-            "[year]-[month]-[day] [hour]:[minute] [offset_hour sign:mandatory][offset_minute]"
-        ),
-    )
-    .unwrap();
+        assert_eq!(datetime, timestamp);
+        assert_eq!(timestamp.to_i64(), ts);
+    }
 
-    let sers = datetime.serialize().unwrap();
-    let bytes = vec![0, 37, 133, 19, 2, 202, 28, 128, 2];
+    #[test]
+    pub fn datetime_serialize_offset() {
+        let datetime = DateTime::parse(
+            "2020-02-19 13:00 +0200",
+            time::macros::format_description!(
+                "[year]-[month]-[day] [hour]:[minute] [offset_hour sign:mandatory][offset_minute]"
+            ),
+        )
+        .unwrap();
 
-    assert_eq!(sers, bytes)
-}
+        let sers = datetime.serialize().unwrap();
+        let bytes = vec![0, 37, 133, 19, 2, 202, 28, 128, 3, 0, 0, 28, 32];
 
-#[test]
-pub fn datetime_deserialize_offset() {
-    let datetime = DateTime::parse(
-        "2020-02-19 13:00 +0200",
-        time::macros::format_description!(
-            "[year]-[month]-[day] [hour]:[minute] [offset_hour sign:mandatory][offset_minute]"
-        ),
-    )
-    .unwrap();
+        assert_eq!(sers, bytes)
+    }
 
-    let bytes = vec![0, 37, 133, 19, 2, 202, 28, 128, 3, 0, 0, 28, 32];
-    let (_, res): (usize, DateTime) = Deserialize::parse(&bytes).unwrap();
+    #[test]
+    pub fn datetime_serialize_utc() {
+        let datetime = DateTime::parse(
+            "2020-02-19 13:00 +0000",
+            time::macros::format_description!(
+                "[year]-[month]-[day] [hour]:[minute] [offset_hour sign:mandatory][offset_minute]"
+            ),
+        )
+        .unwrap();
 
-    assert_eq!(res, datetime)
-}
+        let sers = datetime.serialize().unwrap();
+        let bytes = vec![0, 37, 133, 19, 2, 202, 28, 128, 2];
 
-#[test]
-pub fn datetime_deserialize_utc() {
-    let datetime = DateTime::parse(
-        "2020-02-19 13:00 +0000",
-        time::macros::format_description!(
-            "[year]-[month]-[day] [hour]:[minute] [offset_hour sign:mandatory][offset_minute]"
-        ),
-    )
-    .unwrap();
+        assert_eq!(sers, bytes)
+    }
 
-    let bytes = vec![0, 37, 133, 19, 2, 202, 28, 128, 2];
-    let (_, res): (usize, DateTime) = Deserialize::parse(&bytes).unwrap();
+    #[test]
+    pub fn datetime_deserialize_offset() {
+        let datetime = DateTime::parse(
+            "2020-02-19 13:00 +0200",
+            time::macros::format_description!(
+                "[year]-[month]-[day] [hour]:[minute] [offset_hour sign:mandatory][offset_minute]"
+            ),
+        )
+        .unwrap();
 
-    assert_eq!(res, datetime)
-}
+        let bytes = vec![0, 37, 133, 19, 2, 202, 28, 128, 3, 0, 0, 28, 32];
+        let (_, res): (usize, DateTime) = Deserialize::parse(&bytes).unwrap();
 
-#[test]
-pub fn datetime_deserialize_epoch() {
-    let datetime = DateTime::UNIX_EPOCH;
+        assert_eq!(res, datetime)
+    }
 
-    let bytes = vec![0, 37, 133, 19, 0xff, 0xff, 0xff, 0xff, 3, 0, 0, 28, 32];
-    let (_, res): (usize, DateTime) = Deserialize::parse(&bytes).unwrap();
+    #[test]
+    pub fn datetime_deserialize_utc() {
+        let datetime = DateTime::parse(
+            "2020-02-19 13:00 +0000",
+            time::macros::format_description!(
+                "[year]-[month]-[day] [hour]:[minute] [offset_hour sign:mandatory][offset_minute]"
+            ),
+        )
+        .unwrap();
 
-    let bytes = vec![0xff, 0xff, 0xff, 0xff, 2, 202, 28, 128, 3, 0, 0, 28, 32];
-    let (_, res2): (usize, DateTime) = Deserialize::parse(&bytes).unwrap();
+        let bytes = vec![0, 37, 133, 19, 2, 202, 28, 128, 2];
+        let (_, res): (usize, DateTime) = Deserialize::parse(&bytes).unwrap();
 
-    assert_eq!(res, datetime);
-    assert_eq!(res2, datetime)
+        assert_eq!(res, datetime)
+    }
+
+    #[test]
+    pub fn datetime_deserialize_epoch() {
+        let datetime = DateTime::UNIX_EPOCH;
+
+        let bytes = vec![0, 37, 133, 19, 0xff, 0xff, 0xff, 0xff, 3, 0, 0, 28, 32];
+        let (_, res): (usize, DateTime) = Deserialize::parse(&bytes).unwrap();
+
+        let bytes = vec![0xff, 0xff, 0xff, 0xff, 2, 202, 28, 128, 3, 0, 0, 28, 32];
+        let (_, res2): (usize, DateTime) = Deserialize::parse(&bytes).unwrap();
+
+        assert_eq!(res, datetime);
+        assert_eq!(res2, datetime)
+    }
 }

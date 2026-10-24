@@ -25,18 +25,18 @@ impl super::DateTimeTools for DateTime {
     }
 
     fn to_i64(&self) -> i64 {
-        self.timestamp_millis()
+        self.timestamp()
     }
 
     fn to_i32(&self) -> Result<i32> {
-        self.timestamp_millis()
+        self.timestamp()
             .try_into()
             .map_err(|_| ProtocolError::TimeStampOverflow)
     }
 
     fn from_i64(timestamp: i64) -> Result<Self> {
-        Ok(ChronoDateTime::<Utc>::from_timestamp_millis(timestamp)
-            .ok_or(ProtocolError::TimestampOutOfRange)?
+        Ok(ChronoDateTime::<Utc>::from_timestamp(timestamp, 0)
+            .ok_or(ProtocolError::TimestampOutOfRange(timestamp))?
             .fixed_offset())
     }
 }
@@ -56,8 +56,6 @@ where
         let offset = self.offset().fix();
         if offset == *UTC_OFFSET {
             values.extend(u8::serialize(&(TimeSpec::UTC as u8))?);
-        } else if offset == *LOCAL_OFFSET {
-            values.extend(u8::serialize(&(TimeSpec::LocalUnknown as u8))?);
         } else {
             values.extend(u8::serialize(&(TimeSpec::OffsetFromUTC as u8))?);
             values.extend(i32::serialize(&self.offset().fix().local_minus_utc())?);
@@ -76,7 +74,7 @@ impl Deserialize for DateTime {
         let mut pos = 9;
 
         let zone = TimeSpec::from(zone as i8);
-
+        //
         let offset: FixedOffset = match zone {
             TimeSpec::LocalUnknown | TimeSpec::LocalStandard | TimeSpec::LocalDST => *LOCAL_OFFSET,
             TimeSpec::UTC => *UTC_OFFSET,
@@ -152,67 +150,84 @@ impl VariantType for Time {
     const TYPE: u32 = primitive::QTIME;
 }
 
-#[test]
-pub fn datetime_serialize_utc_offset() {
-    let datetime = DateTime::parse_from_rfc3339("2020-02-19T13:00:00+02:00").unwrap();
-    let sers = datetime.serialize().unwrap();
-    //               | date       |  | time        |  s  | offset    |
-    let bytes = vec![0, 37, 133, 19, 2, 202, 28, 128, 3, 0, 0, 28, 32];
+#[cfg(test)]
+mod tests {
+    use crate::primitive::DateTimeTools;
 
-    assert_eq!(sers, bytes)
+    use super::*;
+
+    #[test]
+    pub fn datetime_serialize_unix() {
+        let ts: i64 = 1582110000;
+        let timestamp = <DateTime as primitive::DateTimeTools>::from_i64(ts).unwrap();
+        let datetime = DateTime::parse_from_rfc3339("2020-02-19T11:00:00+00:00").unwrap();
+
+        assert_eq!(datetime, timestamp);
+        assert_eq!(timestamp.to_i64(), ts);
+    }
+
+    #[test]
+    pub fn datetime_serialize_utc_offset() {
+        let datetime = DateTime::parse_from_rfc3339("2020-02-19T13:00:00+02:00").unwrap();
+        let sers = datetime.serialize().unwrap();
+        //               | date       |  | time        |  s  | offset    |
+        let bytes = vec![0, 37, 133, 19, 2, 202, 28, 128, 3, 0, 0, 28, 32];
+
+        assert_eq!(sers, bytes)
+    }
+
+    #[test]
+    pub fn datetime_serialize_utc() {
+        let datetime = DateTime::parse_from_rfc3339("2020-02-19T13:00:00+00:00").unwrap();
+        let sers = datetime.serialize().unwrap();
+        //               | date       |  | time        |  s  | offset    |
+        let bytes = vec![0, 37, 133, 19, 2, 202, 28, 128, 2];
+
+        assert_eq!(sers, bytes)
+    }
+
+    // Test depends on local timezone so only use for debugging
+    // #[test]
+    // pub fn datetime_serialize_local() {
+    //     let datetime = DateTime::parse_from_rfc3339("2020-02-19T13:00:00+01:00").unwrap();
+    //     let sers = datetime.serialize().unwrap();
+    //     //               | date       |  | time        |  s  | offset    |
+    //     let bytes = vec![0, 37, 133, 19, 2, 202, 28, 128, 255];
+    //
+    //     assert_eq!(sers, bytes)
+    // }
+
+    #[test]
+    pub fn datetime_deserialize_utc_offset() {
+        let datetime = DateTime::parse_from_rfc3339("2020-02-19T13:00:00+02:00").unwrap();
+
+        let bytes = vec![0, 37, 133, 19, 2, 202, 28, 128, 3, 0, 0, 28, 32];
+        let (_, res): (usize, DateTime) = Deserialize::parse(&bytes).unwrap();
+
+        assert_eq!(res, datetime)
+    }
+
+    #[test]
+    pub fn datetime_deserialize_utc() {
+        let datetime = DateTime::parse_from_rfc3339("2020-02-19T13:00:00+00:00").unwrap();
+
+        let bytes = vec![0, 37, 133, 19, 2, 202, 28, 128, 2];
+        let (_, res): (usize, DateTime) = Deserialize::parse(&bytes).unwrap();
+
+        assert_eq!(res, datetime)
+    }
+
+    // #[test]
+    // pub fn datetime_deserialize_epoch() {
+    //     let datetime = DateTime::epoch();
+    //
+    //     let bytes = vec![0, 37, 133, 19, 0xff, 0xff, 0xff, 0xff, 3, 0, 0, 28, 32];
+    //     let (_, res): (usize, DateTime) = Deserialize::parse(&bytes).unwrap();
+    //
+    //     let bytes = vec![0xff, 0xff, 0xff, 0xff, 2, 202, 28, 128, 3, 0, 0, 28, 32];
+    //     let (_, res2): (usize, DateTime) = Deserialize::parse(&bytes).unwrap();
+    //
+    //     assert_eq!(res, datetime);
+    //     assert_eq!(res2, datetime)
+    // }
 }
-
-#[test]
-pub fn datetime_serialize_utc() {
-    let datetime = DateTime::parse_from_rfc3339("2020-02-19T13:00:00+00:00").unwrap();
-    let sers = datetime.serialize().unwrap();
-    //               | date       |  | time        |  s  | offset    |
-    let bytes = vec![0, 37, 133, 19, 2, 202, 28, 128, 2];
-
-    assert_eq!(sers, bytes)
-}
-
-// Test depends on local timezone so only use for debugging
-// #[test]
-// pub fn datetime_serialize_local() {
-//     let datetime = DateTime::parse_from_rfc3339("2020-02-19T13:00:00+01:00").unwrap();
-//     let sers = datetime.serialize().unwrap();
-//     //               | date       |  | time        |  s  | offset    |
-//     let bytes = vec![0, 37, 133, 19, 2, 202, 28, 128, 255];
-//
-//     assert_eq!(sers, bytes)
-// }
-
-#[test]
-pub fn datetime_deserialize_utc_offset() {
-    let datetime = DateTime::parse_from_rfc3339("2020-02-19T13:00:00+02:00").unwrap();
-
-    let bytes = vec![0, 37, 133, 19, 2, 202, 28, 128, 3, 0, 0, 28, 32];
-    let (_, res): (usize, DateTime) = Deserialize::parse(&bytes).unwrap();
-
-    assert_eq!(res, datetime)
-}
-
-#[test]
-pub fn datetime_deserialize_utc() {
-    let datetime = DateTime::parse_from_rfc3339("2020-02-19T13:00:00+00:00").unwrap();
-
-    let bytes = vec![0, 37, 133, 19, 2, 202, 28, 128, 2];
-    let (_, res): (usize, DateTime) = Deserialize::parse(&bytes).unwrap();
-
-    assert_eq!(res, datetime)
-}
-
-// #[test]
-// pub fn datetime_deserialize_epoch() {
-//     let datetime = DateTime::epoch();
-//
-//     let bytes = vec![0, 37, 133, 19, 0xff, 0xff, 0xff, 0xff, 3, 0, 0, 28, 32];
-//     let (_, res): (usize, DateTime) = Deserialize::parse(&bytes).unwrap();
-//
-//     let bytes = vec![0xff, 0xff, 0xff, 0xff, 2, 202, 28, 128, 3, 0, 0, 28, 32];
-//     let (_, res2): (usize, DateTime) = Deserialize::parse(&bytes).unwrap();
-//
-//     assert_eq!(res, datetime);
-//     assert_eq!(res2, datetime)
-// }

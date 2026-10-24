@@ -2,7 +2,7 @@ use std::fmt::Display;
 
 use once_cell::sync::OnceCell;
 
-use crate::{FeatureError, ProtocolError, Result, primitive::StringList};
+use crate::{FeatureError, ProtocolError, Result};
 
 pub static FEATURES: OnceCell<Vec<Feature>> = OnceCell::new();
 
@@ -72,6 +72,10 @@ pub enum Feature {
     LongMessageId,
     /// CoreInfo dynamically updated using signals
     SyncedCoreInfo,
+    ///
+    LoadBacklogForwards,
+    ///
+    SkipIrcCaps,
 }
 
 impl Display for Feature {
@@ -99,6 +103,8 @@ impl Display for Feature {
             Feature::EcdsaCertfpKeys => f.write_str("EcdsaCertfpKeys"),
             Feature::LongMessageId => f.write_str("LongMessageId"),
             Feature::SyncedCoreInfo => f.write_str("SyncedCoreInfo"),
+            Feature::LoadBacklogForwards => f.write_str("LoadBacklogForwards"),
+            Feature::SkipIrcCaps => f.write_str("SkipIrcCaps"),
         }
     }
 }
@@ -130,20 +136,22 @@ impl std::str::FromStr for Feature {
             "EcdsaCertfpKeys" => Self::EcdsaCertfpKeys,
             "LongMessageId" => Self::LongMessageId,
             "SyncedCoreInfo" => Self::SyncedCoreInfo,
+            "LoadBacklogForwards" => Self::LoadBacklogForwards,
+            "SkipIrcCaps" => Self::SkipIrcCaps,
             unknown => return Err(ProtocolError::UnknownFeature(unknown.to_string())),
         })
     }
 }
 
 impl Feature {
-    pub fn get() -> StringList {
+    pub fn get() -> Vec<Feature> {
         vec![
-            s!("ExtendedFeatures"),
-            s!("LongMessageId"),
-            s!("LongTime"),
-            s!("RichMessages"),
-            s!("SenderPrefixes"),
-            s!("Authenticators"),
+            Feature::ExtendedFeatures,
+            Feature::LongMessageId,
+            Feature::LongTime,
+            Feature::RichMessages,
+            Feature::SenderPrefixes,
+            Feature::Authenticators,
         ]
     }
 
