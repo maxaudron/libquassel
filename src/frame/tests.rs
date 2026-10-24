@@ -200,7 +200,9 @@ fn write_single_frame_compressed() {
 
     let mut io = Framed::new(
         Builder::new()
-            .write(&[120, 156, 98, 96, 96, 224, 76, 76, 74, 78, 73, 77, 75])
+            .write(&[
+                120, 156, 98, 96, 96, 224, 76, 76, 74, 78, 73, 77, 75, 207, 200, 4, 0, 0, 0, 255, 255,
+            ])
             .build(),
         QuasselCodec::builder().compression(true).new_codec(),
     );
@@ -208,4 +210,128 @@ fn write_single_frame_compressed() {
     tokio_test::block_on(async move {
         assert!(io.send(b"abcdefghi".to_vec()).await.is_ok());
     });
+}
+
+/// Build a continuous compressed stream the same way the quassel core does:
+/// a single zlib stream, each frame prefixed with its 4-byte big-endian
+/// uncompressed length, flushed per message. Frame boundaries do not align
+/// with socket read boundaries.
+fn compress_stream(frames: &[&[u8]]) -> Vec<u8> {
+    use bytes::BufMut;
+    use flate2::{Compress, Compression, FlushCompress};
+
+    let mut comp = Compress::new(Compression::default(), true);
+    let mut out = Vec::new();
+
+    for frame in frames {
+        let mut input: Vec<u8> = Vec::with_capacity(4 + frame.len());
+        input.put_uint(frame.len() as u64, 4);
+        input.extend_from_slice(frame);
+        // compress_vec only writes into the spare capacity of the output vector
+        out.reserve(64 + 2 * (4 + frame.len()));
+        comp.compress_vec(&input, &mut out, FlushCompress::Sync)
+            .unwrap();
+    }
+
+    out
+}
+
+#[test]
+pub fn read_multi_frame_compressed_coalesced() {
+    // Three frames arriving in a single socket read: the codec must return
+    // them one per decode call without dropping any.
+    let blob = compress_stream(&[b"abcdefghi", b"123", b"hello world"]);
+
+    let io = FramedRead::new(
+        Builder::new().read(&blob).build(),
+        QuasselCodec::builder().compression(true).new_codec(),
+    );
+    pin_mut!(io);
+
+    assert_next_eq!(io, b"abcdefghi");
+    assert_next_eq!(io, b"123");
+    assert_next_eq!(io, b"hello world");
+    assert_done!(io);
+}
+
+#[test]
+pub fn read_multi_frame_compressed_split() {
+    // The same stream, but every possible split into two socket reads must
+    // still yield all frames.
+    let blob = compress_stream(&[b"abcdefghi", b"123", b"hello world"]);
+
+    for split in 1..blob.len() {
+        let io = FramedRead::new(
+            Builder::new()
+                .read(&blob[..split])
+                .read(&blob[split..])
+                .build(),
+            QuasselCodec::builder().compression(true).new_codec(),
+        );
+        pin_mut!(io);
+
+        let res = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            assert_next_eq!(io, b"abcdefghi");
+            assert_next_eq!(io, b"123");
+            assert_next_eq!(io, b"hello world");
+            assert_done!(io);
+        }));
+        assert!(res.is_ok(), "stream split at byte {} failed", split);
+    }
+}
+
+#[test]
+pub fn read_compressed_stream_byte_by_byte() {
+    let frames: Vec<Vec<u8>> = (0..20u32)
+        .map(|i| (0..(1 + i * 37)).map(|j| ((i * 7 + j) % 251) as u8).collect())
+        .collect();
+    let refs: Vec<&[u8]> = frames.iter().map(Vec::as_slice).collect();
+    let blob = compress_stream(&refs);
+
+    let mut builder = Builder::new();
+    for byte in blob.chunks(1) {
+        builder.read(byte);
+    }
+
+    let io = FramedRead::new(
+        builder.build(),
+        QuasselCodec::builder().compression(true).new_codec(),
+    );
+    pin_mut!(io);
+
+    for frame in &frames {
+        assert_next_eq!(io, &frame[..]);
+    }
+    assert_done!(io);
+}
+
+#[test]
+pub fn read_compressed_stream_random_chunks() {
+    let frames: Vec<Vec<u8>> = (0..50u32)
+        .map(|i| (0..(1 + i * 13)).map(|j| ((i * 11 + j * 3) % 251) as u8).collect())
+        .collect();
+    let refs: Vec<&[u8]> = frames.iter().map(Vec::as_slice).collect();
+    let blob = compress_stream(&refs);
+
+    // Deterministic pseudo-random chunk sizes to feed the stream in
+    let mut builder = Builder::new();
+    let (mut pos, mut size, mut i) = (0usize, 3usize, 0usize);
+    while pos < blob.len() {
+        let end = std::cmp::min(pos + size, blob.len());
+        builder.read(&blob[pos..end]);
+        pos = end;
+        i += 1;
+        size = 1 + (size * 7 + i * 13) % 97;
+    }
+
+    let io = FramedRead::new(
+        builder.build(),
+        QuasselCodec::builder().compression(true).new_codec(),
+    );
+    pin_mut!(io);
+
+    for frame in &frames {
+        assert_next_eq!(io, &frame[..]);
+    }
+    assert_done!(io);
 }
