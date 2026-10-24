@@ -30,6 +30,7 @@ pub use message::*;
 pub use network::*;
 pub use objectrenamed::*;
 pub use passwordchange::*;
+use tracing::warn;
 
 #[derive(Clone, Debug, PartialEq, From)]
 pub enum RpcCall {
@@ -130,7 +131,10 @@ impl Deserialize for RpcCall {
             DisconnectFromCore::NAME => DisconnectFromCore::from_network(size, &mut res),
             ObjectRenamed::NAME => ObjectRenamed::from_network(size, &mut res),
             BufferInfoUpdated::NAME => BufferInfoUpdated::from_network(size, &mut res),
-            _ => Ok((size, RpcCall::NotImplemented)),
+            name => {
+                warn!("received unknown rpc call: {name}");
+                Ok((size, RpcCall::NotImplemented))
+            }
         }
     }
 }

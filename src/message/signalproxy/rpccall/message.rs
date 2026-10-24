@@ -9,7 +9,7 @@ pub struct DisplayMessage {
 }
 
 impl RpcCallType for DisplayMessage {
-    const NAME: &str = "2displayMessage(Message)";
+    const NAME: &str = "2displayMsg(Message)";
     const DIRECTION: Direction = Direction::ServerToClient;
 
     fn to_network(&self) -> Result<Vec<crate::primitive::Variant>, crate::ProtocolError> {

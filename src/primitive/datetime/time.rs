@@ -11,18 +11,22 @@ impl super::DateTimeTools for DateTime {
         DateTime::UNIX_EPOCH
     }
 
+    /// Get the milliseconds unix timestamp as i64
     fn to_i64(&self) -> i64 {
-        self.unix_timestamp()
+        (self.unix_timestamp_nanos() / 1_000_000) as i64
     }
 
+    /// Get the milliseconds unix timestamp as i32
+    /// Errors if the timestamp is too big to fit
     fn to_i32(&self) -> Result<i32> {
-        self.unix_timestamp()
+        ((self.unix_timestamp_nanos() / 1_000_000) as i64)
             .try_into()
             .map_err(|_| ProtocolError::TimeStampOverflow)
     }
 
     fn from_i64(timestamp: i64) -> Result<Self> {
-        DateTime::from_unix_timestamp(timestamp).map_err(|_| ProtocolError::TimestampOutOfRange(timestamp))
+        DateTime::from_unix_timestamp_nanos((timestamp as i128) * 1_000_000)
+            .map_err(|_| ProtocolError::TimestampOutOfRange(timestamp))
     }
 }
 
@@ -153,7 +157,7 @@ mod tests {
 
     #[test]
     pub fn datetime_serialize_unix() {
-        let ts: i64 = 1582110000;
+        let ts: i64 = 1582110000000;
         let timestamp = <DateTime as primitive::DateTimeTools>::from_i64(ts).unwrap();
         let datetime = DateTime::parse(
             "2020-02-19 11:00 +0000",

@@ -54,7 +54,7 @@ server = []
 # Enable the test crate/feature for running benchmarks
 bench = []
 
-default = ["client", "chrono"]
+default = ["client", "time"]
 
 [package.metadata.docs.rs]
 # document all features

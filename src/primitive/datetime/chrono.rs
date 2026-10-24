@@ -25,17 +25,17 @@ impl super::DateTimeTools for DateTime {
     }
 
     fn to_i64(&self) -> i64 {
-        self.timestamp()
+        self.timestamp_millis()
     }
 
     fn to_i32(&self) -> Result<i32> {
-        self.timestamp()
+        self.timestamp_millis()
             .try_into()
             .map_err(|_| ProtocolError::TimeStampOverflow)
     }
 
     fn from_i64(timestamp: i64) -> Result<Self> {
-        Ok(ChronoDateTime::<Utc>::from_timestamp(timestamp, 0)
+        Ok(ChronoDateTime::<Utc>::from_timestamp_millis(timestamp)
             .ok_or(ProtocolError::TimestampOutOfRange(timestamp))?
             .fixed_offset())
     }
@@ -158,7 +158,7 @@ mod tests {
 
     #[test]
     pub fn datetime_serialize_unix() {
-        let ts: i64 = 1582110000;
+        let ts: i64 = 1582110000000;
         let timestamp = <DateTime as primitive::DateTimeTools>::from_i64(ts).unwrap();
         let datetime = DateTime::parse_from_rfc3339("2020-02-19T11:00:00+00:00").unwrap();
 
