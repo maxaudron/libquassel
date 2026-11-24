@@ -28,7 +28,9 @@ use crate::error::ProtocolError;
 use crate::primitive::VariantMap;
 use crate::{HandshakeDeserialize, HandshakeSerialize};
 
-#[derive(Debug, Clone)]
+use libquassel_derive::From;
+
+#[derive(Debug, Clone, From)]
 pub enum HandshakeMessage {
     ClientInit(ClientInit),
     ClientInitAck(ClientInitAck),

@@ -38,6 +38,9 @@ pub struct NetworkInfo {
     pub codec_for_decoding: String,
 
     // TODO add these type aliases or usertypes in variants
+    /// The ID of the network in the quassel DB
+    /// This field is not populated by the network protocol and has to be set
+    /// by the user during the InitData handling from the object_name.
     #[network(rename = "networkId", default)]
     pub network_id: NetworkId,
     #[network(rename = "identityId")]

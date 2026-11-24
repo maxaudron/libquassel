@@ -8,6 +8,16 @@ pub struct HeartBeat {
     timestamp: DateTime,
 }
 
+impl HeartBeat {
+    pub fn now() -> HeartBeatReply {
+        #[cfg(feature = "time")]
+        let timestamp = DateTime::now_utc();
+        #[cfg(feature = "chrono")]
+        let timestamp = chrono::Utc::now().fixed_offset();
+        HeartBeatReply { timestamp }
+    }
+}
+
 impl Serialize for HeartBeat {
     fn serialize(&self) -> Result<Vec<std::primitive::u8>, ProtocolError> {
         vec![
@@ -35,7 +45,13 @@ impl Deserialize for HeartBeat {
 
 #[derive(Clone, Debug, std::cmp::PartialEq)]
 pub struct HeartBeatReply {
-    timestamp: DateTime,
+    pub timestamp: DateTime,
+}
+
+impl From<HeartBeat> for HeartBeatReply {
+    fn from(value: HeartBeat) -> Self {
+        Self { timestamp: value.timestamp }
+    }
 }
 
 impl Serialize for HeartBeatReply {

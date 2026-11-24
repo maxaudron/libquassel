@@ -4,6 +4,7 @@ use crate::{
     serialize::{Deserialize, Serialize},
 };
 
+use libquassel_derive::From;
 use rpccall::RpcCall;
 
 use log::debug;
@@ -221,7 +222,7 @@ pub trait StatefulSyncableClient: Syncable + translation::NetworkMap {
     }
 }
 
-#[derive(Clone, Debug, std::cmp::PartialEq)]
+#[derive(Clone, Debug, std::cmp::PartialEq, From)]
 pub enum Message {
     /// Bidirectional
     SyncMessage(Box<SyncMessage>),
@@ -234,6 +235,43 @@ pub enum Message {
     /// Bidirectional
     HeartBeatReply(Box<HeartBeatReply>),
 }
+
+impl From<SyncMessage> for Message {
+    fn from(value: SyncMessage) -> Self {
+        Self::SyncMessage(Box::new(value))
+    }
+}
+
+impl From<RpcCall> for Message {
+    fn from(value: RpcCall) -> Self {
+        Self::RpcCall(Box::new(value))
+    }
+}
+
+impl From<InitRequest> for Message {
+    fn from(value: InitRequest) -> Self {
+        Self::InitRequest(Box::new(value))
+    }
+}
+
+impl From<InitData> for Message {
+    fn from(value: InitData) -> Self {
+        Self::InitData(Box::new(value))
+    }
+}
+
+impl From<HeartBeat> for Message {
+    fn from(value: HeartBeat) -> Self {
+        Self::HeartBeat(Box::new(value))
+    }
+}
+
+impl From<HeartBeatReply> for Message {
+    fn from(value: HeartBeatReply) -> Self {
+        Self::HeartBeatReply(Box::new(value))
+    }
+}
+
 
 impl Serialize for Message {
     fn serialize(&self) -> Result<Vec<std::primitive::u8>> {
