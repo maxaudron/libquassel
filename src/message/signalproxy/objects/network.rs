@@ -117,6 +117,12 @@ impl Network {
         self.prefix_modes = default_prefix_modes;
     }
 
+    /// Given a prefix character like @%+ get it's mode character ohv
+    pub fn get_prefix_mode_from_prefix(&self, prefix: char) -> Option<char> {
+        let index = self.prefixes.iter().position(|c| *c == prefix)?;
+        self.prefix_modes.get(index).copied()
+    }
+
     pub fn add_channel(&mut self, name: &str, channel: IrcChannel) {
         self.irc_channels.insert(name.to_owned(), channel);
     }
