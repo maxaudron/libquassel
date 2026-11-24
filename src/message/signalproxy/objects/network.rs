@@ -55,7 +55,6 @@ impl Network {
 
     /// The `channel_modes` field is populated by the ``supports["CHANMODES"]` string,
     /// which is represented as the channel mode types a,b,c,d in a comma sepperated string.
-    #[allow(dead_code)]
     fn determine_channel_mode_types(&mut self) -> Result<()> {
         let mut modes: Vec<&str> = self
             .supports
@@ -96,7 +95,6 @@ impl Network {
         Ok(())
     }
 
-    #[allow(dead_code)]
     fn determine_prefixes(&mut self) {
         let default_prefixes = vec!['~', '&', '@', '%', '+'];
         let default_prefix_modes = vec!['q', 'a', 'o', 'h', 'v'];
@@ -502,7 +500,7 @@ impl crate::message::signalproxy::NetworkMap for Network {
                 .try_into()?
         };
 
-        Ok(Self {
+        let mut network = Self {
             my_nick: input
                 .remove("myNick")
                 .ok_or(ProtocolError::MissingField(s!("myNick")))?
@@ -575,7 +573,12 @@ impl crate::message::signalproxy::NetworkMap for Network {
             .map(|v| v.try_into())
             .collect::<Result<Vec<String>>>()?,
             network_info: NetworkInfo::from_network_map(input)?,
-        })
+        };
+
+        network.determine_channel_mode_types()?;
+        network.determine_prefixes();
+
+        Ok(network)
     }
 }
 
