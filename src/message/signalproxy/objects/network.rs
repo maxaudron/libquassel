@@ -56,41 +56,38 @@ impl Network {
     /// The `channel_modes` field is populated by the ``supports["CHANMODES"]` string,
     /// which is represented as the channel mode types a,b,c,d in a comma sepperated string.
     fn determine_channel_mode_types(&mut self) -> Result<()> {
-        let mut modes: Vec<&str> = self
-            .supports
-            .get("CHANMODES")
-            .ok_or(ProtocolError::MissingField(s!("CHANMODES")))?
-            .split(',')
-            .collect();
+        if let Some(modes) = self.supports.get("CHANMODES") {
+            let mut modes: Vec<&str> = modes.split(',').collect();
 
-        self.channel_modes.insert(
-            ChannelModeType::DChanmode,
-            modes
-                .pop()
-                .ok_or(ProtocolError::MissingField(s!("CHANMODES D")))?
-                .to_owned(),
-        );
-        self.channel_modes.insert(
-            ChannelModeType::CChanmode,
-            modes
-                .pop()
-                .ok_or(ProtocolError::MissingField(s!("CHANMODES C")))?
-                .to_owned(),
-        );
-        self.channel_modes.insert(
-            ChannelModeType::BChanmode,
-            modes
-                .pop()
-                .ok_or(ProtocolError::MissingField(s!("CHANMODES B")))?
-                .to_owned(),
-        );
-        self.channel_modes.insert(
-            ChannelModeType::AChanmode,
-            modes
-                .pop()
-                .ok_or(ProtocolError::MissingField(s!("CHANMODES A")))?
-                .to_owned(),
-        );
+            self.channel_modes.insert(
+                ChannelModeType::DChanmode,
+                modes
+                    .pop()
+                    .ok_or(ProtocolError::MissingField(s!("CHANMODES D")))?
+                    .to_owned(),
+            );
+            self.channel_modes.insert(
+                ChannelModeType::CChanmode,
+                modes
+                    .pop()
+                    .ok_or(ProtocolError::MissingField(s!("CHANMODES C")))?
+                    .to_owned(),
+            );
+            self.channel_modes.insert(
+                ChannelModeType::BChanmode,
+                modes
+                    .pop()
+                    .ok_or(ProtocolError::MissingField(s!("CHANMODES B")))?
+                    .to_owned(),
+            );
+            self.channel_modes.insert(
+                ChannelModeType::AChanmode,
+                modes
+                    .pop()
+                    .ok_or(ProtocolError::MissingField(s!("CHANMODES A")))?
+                    .to_owned(),
+            );
+        }
 
         Ok(())
     }
