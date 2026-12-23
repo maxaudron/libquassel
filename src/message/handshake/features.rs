@@ -2,7 +2,7 @@ use std::fmt::Display;
 
 use once_cell::sync::OnceCell;
 
-use crate::{FeatureError, ProtocolError, Result};
+use crate::{FeatureError, ProtocolError, Result, message::handshake::ClientInit};
 
 pub static FEATURES: OnceCell<Vec<Feature>> = OnceCell::new();
 
@@ -172,5 +172,13 @@ impl Feature {
     pub fn enabled(self) -> Result<bool> {
         let features = FEATURES.get().ok_or(FeatureError::NotInitialized)?;
         Ok(features.contains(&self))
+    }
+
+    /// Initialize the FEATURES static from the client init struct
+    pub fn from_client_init(init: ClientInit) -> Result<()> {
+        FEATURES
+            .set(init.feature_list)
+            .map_err(|_| FeatureError::AlreadyInitialized)?;
+        Ok(())
     }
 }
