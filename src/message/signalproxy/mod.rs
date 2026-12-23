@@ -288,6 +288,8 @@ impl Serialize for Message {
 
 impl Deserialize for Message {
     fn parse(b: &[std::primitive::u8]) -> Result<(std::primitive::usize, Self)> {
+        // TODO this is a dirty hack, we should parse the VariantList at this point and get the type out
+        // of it properly instead of just raw parsing into it
         let (_, message_type) = i32::parse(&b[9..13])?;
 
         match MessageType::from(message_type) {

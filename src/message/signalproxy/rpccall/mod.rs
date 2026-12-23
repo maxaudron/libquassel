@@ -98,7 +98,7 @@ impl Serialize for RpcCall {
             RpcCall::DisconnectFromCore(msg) => res.extend(msg.to_network()?),
             RpcCall::ObjectRename(msg) => res.extend(msg.to_network()?),
             RpcCall::BufferInfoUpdated(msg) => res.extend(msg.to_network()?),
-            RpcCall::NotImplemented => todo!(),
+            RpcCall::NotImplemented => unimplemented!(),
         }
 
         res.serialize()
@@ -132,6 +132,7 @@ impl Deserialize for RpcCall {
             ObjectRenamed::NAME => ObjectRenamed::from_network(size, &mut res),
             BufferInfoUpdated::NAME => BufferInfoUpdated::from_network(size, &mut res),
             name => {
+                // TODO make this an Err() return
                 warn!("received unknown rpc call: {name}");
                 Ok((size, RpcCall::NotImplemented))
             }

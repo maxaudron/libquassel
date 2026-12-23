@@ -74,8 +74,8 @@ impl RpcCallType for DisplayStatusMessage {
 
 #[derive(Clone, Debug, std::cmp::PartialEq)]
 pub struct SendInput {
-    buffer: BufferInfo,
-    message: String,
+    pub buffer: BufferInfo,
+    pub message: String,
 }
 
 impl RpcCallType for SendInput {
