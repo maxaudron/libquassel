@@ -2,15 +2,13 @@
 name = "libquassel"
 description = "Native rust implementation of the Quassel protocol and library functions"
 version = "0.2.0"
-authors = ["Max Audron <audron@cocaine.farm>"]
+authors = ["Max Audron <me@audron.dev>"]
 license = "ISC"
-homepage = "https://gitlab.com/cocainefarm/libquassel"
-repository = "https://gitlab.com/cocainefarm/libquassel"
+homepage = "https://vapor.systems/libquassel"
+repository = "https://github.com/maxaudron/libquassel"
 edition = "2024"
 autobins = true
 include = ["src/**/*", "LICENSE", "README.md"]
-
-# See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
 
 [dependencies]
 log = "0.4"
