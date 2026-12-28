@@ -32,12 +32,12 @@ pub fn sync(input: proc_macro::TokenStream) -> proc_macro::TokenStream {
     let name = input.name;
     let values = input.fields.iter();
 
-    let gen = quote! {
+    let generated = quote! {
         self.send_sync(
             #name,
             vec![#(#values.into()),*],
         )
     };
 
-    gen.into()
+    generated.into()
 }

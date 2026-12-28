@@ -115,11 +115,11 @@ pub fn setters(input: proc_macro::TokenStream) -> proc_macro::TokenStream {
         .collect();
 
     let struct_name = &input.ident;
-    let gen = quote! {
+    let generated = quote! {
         impl #struct_name {
             #(#generated)*
         }
     };
 
-    gen.into()
+    generated.into()
 }

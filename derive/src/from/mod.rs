@@ -77,11 +77,11 @@ pub fn from(input: proc_macro::TokenStream) -> proc_macro::TokenStream {
 
     // println!("{:#?}", fields);
 
-    let gen = quote! {
+    let generated = quote! {
         #(#derives)*
     };
 
-    // println!("{}", gen);
+    // println!("{}", generated);
 
-    gen.into()
+    generated.into()
 }

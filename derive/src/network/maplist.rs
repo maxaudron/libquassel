@@ -1,7 +1,7 @@
 use proc_macro2::{Ident, TokenStream};
 use quote::quote;
 
-use crate::network::{gen_type, get_field_type};
+use crate::network::{generated_type, get_field_type};
 
 use super::NetworkField;
 
@@ -66,8 +66,8 @@ pub(crate) fn to_vec(_type_name: &Ident, fields: &[NetworkField]) -> TokenStream
                 let field_name = field.ident.as_ref().unwrap();
 
                 let field_type = match field.network {
-                    crate::network::NetworkRepr::List => gen_type("VariantList"),
-                    crate::network::NetworkRepr::Map => gen_type("VariantMap"),
+                    crate::network::NetworkRepr::List => generated_type("VariantList"),
+                    crate::network::NetworkRepr::Map => generated_type("VariantMap"),
                     crate::network::NetworkRepr::None => get_field_type(field),
                 };
 

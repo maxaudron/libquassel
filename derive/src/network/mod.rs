@@ -110,7 +110,7 @@ pub fn network_map(input: proc_macro::TokenStream) -> proc_macro::TokenStream {
         _ => map::from(&fields),
     };
 
-    let mut gen = quote! {
+    let mut generated = quote! {
         impl libquassel::message::signalproxy::NetworkMap for #name {
             type Item = libquassel::primitive::VariantMap;
 
@@ -163,9 +163,9 @@ pub fn network_map(input: proc_macro::TokenStream) -> proc_macro::TokenStream {
         }
     };
 
-    gen.extend(list_map);
+    generated.extend(list_map);
 
-    gen.into()
+    generated.into()
 }
 
 pub fn network_list(input: proc_macro::TokenStream) -> proc_macro::TokenStream {
@@ -187,7 +187,7 @@ pub fn network_list(input: proc_macro::TokenStream) -> proc_macro::TokenStream {
 
     let to_network_list = list::to(&fields);
 
-    let gen = quote! {
+    let generated = quote! {
         impl libquassel::message::signalproxy::NetworkList for #name {
             fn to_network_list(&self) -> crate::Result<libquassel::primitive::VariantList> {
                 let mut res = libquassel::primitive::VariantList::new();
@@ -214,12 +214,12 @@ pub fn network_list(input: proc_macro::TokenStream) -> proc_macro::TokenStream {
         }
     };
 
-    gen.into()
+    generated.into()
 }
 
 fn get_field_type(field: &NetworkField) -> syn::Type {
     if let Some(typ) = &field.typ {
-        gen_type(typ)
+        generated_type(typ)
     } else {
         field.ty.clone()
     }
@@ -227,12 +227,12 @@ fn get_field_type(field: &NetworkField) -> syn::Type {
 
 fn get_field_variant_type(field: &NetworkField) -> syn::Type {
     match &field.variant {
-        Some(ty) => gen_type(ty),
+        Some(ty) => generated_type(ty),
         None => get_field_type(field),
     }
 }
 
-fn gen_type(typ: &str) -> syn::Type {
+fn generated_type(typ: &str) -> syn::Type {
     syn::Type::from(syn::TypePath {
         qself: None,
         path: syn::Path {

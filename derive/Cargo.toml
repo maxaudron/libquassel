@@ -1,8 +1,12 @@
 [package]
 name = "libquassel-derive"
-version = "0.1.0"
-authors = ["Max Audron <audron@cocaine.farm>"]
-edition = "2021"
+description = "utility proc-macros for the libquassel crate"
+version = "1.0.0"
+authors = ["Max Audron <me@audron.dev>"]
+license = "ISC"
+homepage = "https://vapor.systems/libquassel"
+repository = "https://github.com/maxaudron/libquassel"
+edition = "2024"
 
 [lib]
 proc-macro = true
