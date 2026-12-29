@@ -1,7 +1,7 @@
 [package]
 name = "libquassel"
 description = "Native rust implementation of the Quassel protocol and library functions"
-version = "0.2.0"
+version = "0.3.0"
 authors = ["Max Audron <me@audron.dev>"]
 license = "ISC"
 homepage = "https://vapor.systems/libquassel"
