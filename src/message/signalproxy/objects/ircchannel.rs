@@ -5,10 +5,10 @@ use libquassel_derive::sync;
 use libquassel_derive::{NetworkList, NetworkMap, Setters};
 use log::{error, warn};
 
-use crate::message::{signalproxy::translation::NetworkMap, Class, Syncable};
-use crate::primitive::{StringList, VariantMap};
-use crate::serialize::{Deserialize, Serialize, UserType};
 use crate::Result;
+use crate::message::{Class, Syncable, signalproxy::translation::NetworkMap};
+use crate::primitive::{StringList, USERTYPE, VariantMap};
+use crate::serialize::{Deserialize, Serialize, VariantType};
 
 use super::{ChanModes, ChannelModeType};
 
@@ -32,7 +32,8 @@ pub struct IrcChannel {
     pub encrypted: bool,
 }
 
-impl UserType for IrcChannel {
+impl VariantType for IrcChannel {
+    const TYPE: u32 = USERTYPE;
     const NAME: &str = "IrcChannel";
 }
 
@@ -322,7 +323,10 @@ mod tests {
 
     #[test]
     fn ircchannel_from_network() {
-        assert_eq!(IrcChannel::from_network_map(&mut get_network()).unwrap(), get_runtime())
+        assert_eq!(
+            IrcChannel::from_network_map(&mut get_network()).unwrap(),
+            get_runtime()
+        )
     }
 
     #[test]

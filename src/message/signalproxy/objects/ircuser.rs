@@ -1,8 +1,8 @@
 use crate::{
-    message::{Class, NetworkMap, Syncable},
-    primitive::{DateTime, StringList, VariantMap},
-    serialize::{Deserialize, Serialize, UserType},
     Result, SyncProxyError,
+    message::{Class, NetworkMap, Syncable},
+    primitive::{DateTime, StringList, USERTYPE, VariantMap},
+    serialize::{Deserialize, Serialize, VariantType},
 };
 
 use itertools::Itertools;
@@ -45,7 +45,8 @@ pub struct IrcUser {
     pub user_modes: String,
 }
 
-impl UserType for IrcUser {
+impl VariantType for IrcUser {
+    const TYPE: u32 = USERTYPE;
     const NAME: &str = "IrcUser";
 }
 
@@ -338,7 +339,10 @@ mod tests {
 
     #[test]
     fn ircuser_from_network() {
-        assert_eq!(IrcUser::from_network_map(&mut get_network()).unwrap(), get_runtime())
+        assert_eq!(
+            IrcUser::from_network_map(&mut get_network()).unwrap(),
+            get_runtime()
+        )
     }
 
     #[test]

@@ -29,7 +29,7 @@
 //!
 //! Some types are not serialized directly but are a [UserType]:
 //! ```rust
-//! use libquassel::{ProtocolError, serialize::*};
+//! use libquassel::{ProtocolError, primitive::USERTYPE, serialize::*};
 //!
 //! pub struct Example;
 //!
@@ -40,7 +40,8 @@
 //!     }
 //! }
 //!
-//! impl UserType for Example {
+//! impl VariantType for Example {
+//!     const TYPE: u32 = USERTYPE;
 //!     const NAME: &str = "Example";
 //! }
 //! ```
@@ -50,37 +51,6 @@ use crate::{
     error::ProtocolError,
     primitive::{self, Variant},
 };
-
-/// Sets the usertype name to be used in serialization and deserialization of the types variants.
-/// Automaticly implements the [SerializeVariant] trait.
-///
-/// Example [Serialize] impl for a `struct NewType(T: Serialize)`:
-/// ```rust
-/// use libquassel::serialize::{Serialize, SerializeUTF8, UserType};
-///
-/// struct NewType(i64);
-/// impl Serialize for NewType {
-///     fn serialize(&self) -> Result<Vec<u8>, libquassel::ProtocolError> {
-///         let mut res = Vec::new();
-///
-///         res.append(&mut Self::NAME.serialize_utf8()?);
-///         res.extend(self.0.serialize()?);
-///
-///         Ok(res)
-///     }
-/// }
-///
-/// impl UserType for NewType {
-///   const NAME: &str = "NewType";
-/// }
-/// ```
-pub trait UserType {
-    const NAME: &str;
-}
-
-impl<T: UserType> VariantType for T {
-    const TYPE: u32 = primitive::USERTYPE;
-}
 
 // =============================================
 // Serialization
@@ -110,6 +80,30 @@ pub trait VariantType {
     ///
     /// [Primitive Constants]: primitive#constants
     const TYPE: u32;
+
+    /// Sets the usertype name to be used in serialization and deserialization of the types variants.
+    ///
+    /// Example [Serialize] impl for a `struct NewType(T: Serialize)`:
+    /// ```rust
+    /// use libquassel::{primitive::USERTYPE, serialize::{Serialize, SerializeUTF8, VariantType}};
+    ///
+    /// struct NewType(i64);
+    /// impl Serialize for NewType {
+    ///     fn serialize(&self) -> Result<Vec<u8>, libquassel::ProtocolError> {
+    ///         let mut res = Vec::new();
+    ///
+    ///         res.extend(self.0.serialize()?);
+    ///
+    ///         Ok(res)
+    ///     }
+    /// }
+    ///
+    /// impl VariantType for NewType {
+    ///   const TYPE: u32 = USERTYPE;
+    ///   const NAME: &str = "NewType";
+    /// }
+    /// ```
+    const NAME: &str = "unimplemented";
 }
 
 /// Serialize a Type directly to it's Variant.
@@ -122,6 +116,11 @@ pub trait SerializeVariant: VariantType + Serialize {
 
         res.extend(Self::TYPE.to_be_bytes().iter());
         res.extend(0x00u8.to_be_bytes().iter());
+
+        if Self::TYPE == primitive::USERTYPE {
+            res.append(&mut Self::NAME.serialize_utf8()?);
+        }
+
         res.extend(self.serialize()?);
 
         Ok(res)

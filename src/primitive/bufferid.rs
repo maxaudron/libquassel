@@ -3,9 +3,8 @@
 pub struct BufferId(pub i32);
 
 use crate::message::NetworkList;
+use crate::primitive;
 use crate::{error::ProtocolError, serialize::*};
-
-use crate::serialize::UserType;
 
 use super::Variant;
 
@@ -42,7 +41,8 @@ impl std::ops::Deref for BufferId {
     }
 }
 
-impl UserType for BufferId {
+impl VariantType for BufferId {
+    const TYPE: u32 = primitive::USERTYPE;
     const NAME: &str = "BufferId";
 }
 

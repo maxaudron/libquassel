@@ -9,8 +9,8 @@ use libquassel_derive::{NetworkMap, Setters, sync};
 
 use crate::message::signalproxy::translation::NetworkMap;
 use crate::message::{Class, NetworkList, Syncable};
-use crate::primitive::{Variant, VariantList, VariantMap};
-use crate::serialize::{Deserialize, Serialize, UserType};
+use crate::primitive::{USERTYPE, Variant, VariantList, VariantMap};
+use crate::serialize::{Deserialize, Serialize, VariantType};
 use crate::{ProtocolError, Result};
 
 use super::{ircchannel::IrcChannel, ircuser::IrcUser, networkinfo::NetworkInfo};
@@ -621,7 +621,8 @@ impl NetworkList for Vec<NetworkServer> {
     }
 }
 
-impl UserType for NetworkServer {
+impl VariantType for NetworkServer {
+    const TYPE: u32 = USERTYPE;
     const NAME: &str = "Network::Server";
 }
 

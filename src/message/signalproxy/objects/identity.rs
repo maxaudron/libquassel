@@ -13,10 +13,11 @@ use crate::message::Syncable;
 #[allow(unused_imports)]
 use crate::message::signalproxy::translation::NetworkMap;
 use crate::primitive::IdentityId;
+use crate::primitive::USERTYPE;
 use crate::primitive::VariantMap;
 use crate::serialize::Deserialize;
 use crate::serialize::Serialize;
-use crate::serialize::UserType;
+use crate::serialize::VariantType;
 use crate::{Result, SyncProxyError};
 
 /// The User information presented to an IRC Network
@@ -67,7 +68,8 @@ pub struct Identity {
     pub quit_reason: String,
 }
 
-impl UserType for Identity {
+impl VariantType for Identity {
+    const TYPE: u32 = USERTYPE;
     const NAME: &str = "Identity";
 }
 

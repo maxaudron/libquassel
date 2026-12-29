@@ -1,9 +1,5 @@
-use crate::{
-    serialize::Deserialize,
-    serialize::{Serialize, SerializeUTF8},
-};
-
-use crate::serialize::UserType;
+use crate::primitive;
+use crate::serialize::{Deserialize, Serialize, VariantType};
 
 #[derive(Copy, Clone, Debug, std::cmp::PartialEq)]
 #[repr(transparent)]
@@ -13,7 +9,6 @@ impl Serialize for PeerPtr {
     fn serialize(&self) -> Result<Vec<u8>, crate::error::ProtocolError> {
         let mut res = Vec::new();
 
-        res.append(&mut Self::NAME.serialize_utf8()?);
         res.extend(self.0.serialize()?);
 
         Ok(res)
@@ -27,7 +22,8 @@ impl Deserialize for PeerPtr {
     }
 }
 
-impl UserType for PeerPtr {
+impl VariantType for PeerPtr {
+    const TYPE: u32 = primitive::USERTYPE;
     const NAME: &str = "PeerPtr";
 }
 
@@ -35,22 +31,18 @@ impl UserType for PeerPtr {
 mod tests {
     use super::*;
 
-    // #[test]
-    // pub fn peerptr_parse_test() {
-    //     let test_bytes: &[u8] = &[
-    //         0, 0, 0, 7, 80, 101, 101, 114, 80, 116, 114, 0, 0, 0, 0, 0, 0, 0, 1,
-    //     ];
-    //     let (len, res) = PeerPtr::parse(test_bytes)?;
-    //     assert_eq!(len, test_bytes.len());
-    //     assert_eq!(res, PeerPtr(1));
-    // }
+    #[test]
+    pub fn peerptr_parse_test() {
+        let test_bytes: &[u8] = &[0, 0, 0, 0, 0, 0, 0, 1];
+        let (len, res) = PeerPtr::parse(test_bytes).unwrap();
+        assert_eq!(len, test_bytes.len());
+        assert_eq!(res, PeerPtr(1));
+    }
 
     #[test]
     pub fn peerptr_serialize_test() {
         let res = PeerPtr(1).serialize().unwrap();
-        let expected_bytes: &[u8] = &[
-            0, 0, 0, 7, 80, 101, 101, 114, 80, 116, 114, 0, 0, 0, 0, 0, 0, 0, 1,
-        ];
+        let expected_bytes: &[u8] = &[0, 0, 0, 0, 0, 0, 0, 1];
         assert_eq!(res, expected_bytes);
     }
 }

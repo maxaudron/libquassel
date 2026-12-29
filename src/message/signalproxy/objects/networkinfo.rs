@@ -1,8 +1,8 @@
 use crate::{
-    message::{objects::network::NetworkServer, signalproxy::translation::NetworkMap, Class, Syncable},
-    primitive::{IdentityId, NetworkId, StringList, VariantMap},
-    serialize::{Deserialize, Serialize, UserType},
     Result,
+    message::{Class, Syncable, objects::network::NetworkServer, signalproxy::translation::NetworkMap},
+    primitive::{IdentityId, NetworkId, StringList, USERTYPE, VariantMap},
+    serialize::{Deserialize, Serialize, VariantType},
 };
 
 use libquassel_derive::{NetworkList, NetworkMap, Setters};
@@ -75,7 +75,8 @@ pub struct NetworkInfo {
     // pub auto_away_active: bool,
 }
 
-impl UserType for NetworkInfo {
+impl VariantType for NetworkInfo {
+    const TYPE: u32 = USERTYPE;
     const NAME: &str = "NetworkInfo";
 }
 

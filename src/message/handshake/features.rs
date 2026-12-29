@@ -155,6 +155,13 @@ impl Feature {
         ]
     }
 
+    pub fn enable_none() -> Result<()> {
+        FEATURES
+            .set(vec![])
+            .map_err(|_| FeatureError::AlreadyInitialized)?;
+        Ok(())
+    }
+
     pub fn enable_all() -> Result<()> {
         FEATURES
             .set(vec![

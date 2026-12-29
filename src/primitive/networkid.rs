@@ -2,15 +2,13 @@
 #[repr(transparent)]
 pub struct NetworkId(pub i32);
 
+use crate::primitive;
 use crate::{error::ProtocolError, serialize::*};
-
-use crate::serialize::UserType;
 
 impl Serialize for NetworkId {
     fn serialize(&self) -> Result<Vec<u8>, ProtocolError> {
         let mut res = Vec::new();
 
-        res.append(&mut Self::NAME.serialize_utf8()?);
         res.extend(self.0.serialize()?);
 
         Ok(res)
@@ -38,8 +36,10 @@ impl std::ops::Deref for NetworkId {
     }
 }
 
-impl UserType for NetworkId {
+impl VariantType for NetworkId {
+    const TYPE: u32 = primitive::USERTYPE;
     const NAME: &str = "NetworkId";
+
 }
 
 #[cfg(test)]
@@ -57,7 +57,7 @@ mod tests {
     #[test]
     pub fn networkid_serialize_test() {
         let res = NetworkId(1).serialize().unwrap();
-        let expected_bytes: &[u8] = &[0, 0, 0, 9, 78, 101, 116, 119, 111, 114, 107, 73, 100, 0, 0, 0, 1];
+        let expected_bytes: &[u8] = &[0, 0, 0, 1];
         assert_eq!(res, expected_bytes);
     }
 }
