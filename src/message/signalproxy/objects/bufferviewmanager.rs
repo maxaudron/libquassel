@@ -2,16 +2,11 @@ use std::collections::HashMap;
 
 use libquassel_derive::sync;
 
-use crate::message::Class;
-#[allow(unused_imports)]
-use crate::message::StatefulSyncableClient;
-#[allow(unused_imports)]
-use crate::message::StatefulSyncableServer;
-use crate::message::{NetworkMap, Syncable};
-
-use crate::primitive::{Variant, VariantList, VariantMap};
-use crate::ProtocolError;
-use crate::Result;
+use crate::{
+    ProtocolError, Result,
+    message::{Class, NetworkMap, Syncable},
+    primitive::{Variant, VariantList, VariantMap},
+};
 
 use super::BufferViewConfig;
 
@@ -88,7 +83,7 @@ impl BufferViewManager {
 }
 
 #[cfg(feature = "client")]
-impl StatefulSyncableClient for BufferViewManager {
+impl crate::message::StatefulSyncableClient for BufferViewManager {
     fn sync_custom(&mut self, mut msg: crate::message::SyncMessage) -> Result<()>
     where
         Self: Sized,
@@ -104,7 +99,7 @@ impl StatefulSyncableClient for BufferViewManager {
 }
 
 #[cfg(feature = "server")]
-impl StatefulSyncableServer for BufferViewManager {
+impl crate::message::StatefulSyncableServer for BufferViewManager {
     fn sync_custom(&mut self, mut msg: crate::message::SyncMessage) -> Result<()>
     where
         Self: Sized,
@@ -150,7 +145,10 @@ impl super::NetworkList for BufferViewManager {
         i.position(|x| x == Variant::ByteArray(String::from("BufferViewIds")))
             .ok_or(ProtocolError::MissingField("BufferViewIds".to_string()))?;
 
-        let ids = match i.next().ok_or(ProtocolError::MissingField("BufferViewIds".to_string()))? {
+        let ids = match i
+            .next()
+            .ok_or(ProtocolError::MissingField("BufferViewIds".to_string()))?
+        {
             libquassel::primitive::Variant::VariantList(var) => Ok(var.clone()),
             _ => Err(ProtocolError::WrongVariant),
         }?;

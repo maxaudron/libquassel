@@ -2,6 +2,7 @@
 #![cfg_attr(all(test, feature = "bench"), feature(test))]
 #![allow(clippy::too_many_arguments)]
 #![warn(clippy::unwrap_in_result, clippy::unwrap_used)]
+#![cfg_attr(docsrs, feature(doc_cfg))]
 
 #[cfg(all(test, feature = "bench"))]
 extern crate test;
@@ -30,8 +31,8 @@ mod error;
 /// Framing impl to be used with [`tokio_util::codec::Framed`]
 pub mod frame;
 
-#[cfg(all(feature = "client", feature = "server"))]
-compile_error!("feature \"client\" and feature \"server\" cannot be enabled at the same time");
+// #[cfg(all(feature = "client", feature = "server"))]
+// compile_error!("feature \"client\" and feature \"server\" cannot be enabled at the same time");
 
 pub use crate::error::*;
 

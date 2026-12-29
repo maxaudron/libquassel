@@ -1,20 +1,9 @@
-#[allow(unused_imports)]
-use libquassel_derive::sync;
 use libquassel_derive::{NetworkList, NetworkMap};
 
-#[allow(unused_imports)]
-use crate::message::signalproxy::translation::NetworkMap;
-use crate::message::Class;
-#[allow(unused_imports)]
-use crate::message::StatefulSyncableClient;
-#[allow(unused_imports)]
-use crate::message::StatefulSyncableServer;
-
-use crate::message::Syncable;
-
-#[allow(unused_imports)]
-use crate::primitive::VariantMap;
-use crate::Result;
+use crate::{
+    Result,
+    message::{Class, Syncable},
+};
 
 /// AliasManager
 /// keeps a list of all registered aliases
@@ -28,7 +17,11 @@ pub struct AliasManager {
 impl AliasManager {
     pub fn add_alias(&mut self, alias: Alias) -> Result<()> {
         #[cfg(feature = "server")]
-        sync!("addAlias", [alias.to_network_map()?])?;
+        {
+            use crate::message::signalproxy::translation::NetworkMap;
+            use libquassel_derive::sync;
+            sync!("addAlias", [alias.to_network_map()?])?;
+        }
 
         if !self.aliases.contains(&alias) {
             self.aliases.push(alias)
@@ -39,14 +32,17 @@ impl AliasManager {
 }
 
 #[cfg(feature = "client")]
-impl StatefulSyncableClient for AliasManager {}
+impl crate::message::StatefulSyncableClient for AliasManager {}
 
 #[cfg(feature = "server")]
-impl StatefulSyncableServer for AliasManager {
+impl crate::message::StatefulSyncableServer for AliasManager {
     fn sync_custom(&mut self, mut msg: crate::message::SyncMessage) -> crate::Result<()>
     where
         Self: Sized,
     {
+        use crate::message::signalproxy::translation::NetworkMap;
+        use crate::primitive::VariantMap;
+
         match msg.slot_name.as_str() {
             "addAlias" => self.add_alias(Alias::from_network_map(&mut VariantMap::try_from(
                 msg.params
@@ -132,9 +128,6 @@ mod tests {
 
     #[test]
     fn aliasmanager_from_network() {
-        assert_eq!(
-            AliasManager::from_network_list(get_dest()).unwrap(),
-            get_src()
-        )
+        assert_eq!(AliasManager::from_network_list(get_dest()).unwrap(), get_src())
     }
 }

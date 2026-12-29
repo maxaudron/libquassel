@@ -27,7 +27,7 @@
 //! }
 //! ```
 //!
-//! Some types are not serialized directly but are a [UserType]:
+//! Some types are not serialized directly but are a UserType which have to have a name set:
 //! ```rust
 //! use libquassel::{ProtocolError, primitive::USERTYPE, serialize::*};
 //!
@@ -45,7 +45,6 @@
 //!     const NAME: &str = "Example";
 //! }
 //! ```
-//! [UserType]: libquassel::serialize::UserType
 
 use crate::{
     error::ProtocolError,
@@ -67,8 +66,6 @@ pub trait SerializeUTF8 {
 }
 
 /// Provides a easy default implementation for serializing a type to it's [Variant] given it's QT type id.
-///
-/// If the type is a UserType implement only [UserType], SerializeVariant is implemented automaticly.
 ///
 /// ```rust ignore
 /// impl SerializeVariant for VariantList {

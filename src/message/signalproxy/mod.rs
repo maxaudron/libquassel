@@ -1,6 +1,6 @@
 use crate::{
     error::{ProtocolError, SyncProxyError},
-    primitive::{Variant, VariantList},
+    primitive::VariantList,
     serialize::{Deserialize, Serialize},
 };
 
@@ -125,10 +125,12 @@ pub trait Syncable {
     }
 }
 
-/// Methods for a Stateful Syncable object on the client side.
+/// Methods for a Stateful Syncable object to process messages received by a client.
+#[cfg(feature = "server")]
+#[cfg_attr(docsrs, doc(cfg(feature = "server")))]
 pub trait StatefulSyncableServer: Syncable + translation::NetworkMap
 where
-    Variant: From<<Self as translation::NetworkMap>::Item>,
+    crate::primitive::Variant: From<<Self as translation::NetworkMap>::Item>,
 {
     fn sync(&mut self, mut msg: crate::message::SyncMessage) -> Result<()>
     where
@@ -175,7 +177,9 @@ where
     }
 }
 
-/// Methods for a Stateful Syncable object on the server side.
+/// Methods for a Stateful Syncable object to process messages received by a server.
+#[cfg(feature = "client")]
+#[cfg_attr(docsrs, doc(cfg(feature = "client")))]
 pub trait StatefulSyncableClient: Syncable + translation::NetworkMap {
     fn sync(&mut self, mut msg: crate::message::SyncMessage) -> Result<()>
     where
@@ -271,7 +275,6 @@ impl From<HeartBeatReply> for Message {
         Self::HeartBeatReply(Box::new(value))
     }
 }
-
 
 impl Serialize for Message {
     fn serialize(&self) -> Result<Vec<std::primitive::u8>> {

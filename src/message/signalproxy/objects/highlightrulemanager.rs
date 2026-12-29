@@ -1,16 +1,11 @@
-use libquassel_derive::{sync, NetworkList, NetworkMap};
+use libquassel_derive::{NetworkList, NetworkMap, sync};
 
-use crate::error::ProtocolError;
-use crate::message::Class;
-
-#[allow(unused_imports)]
-use crate::message::StatefulSyncableClient;
-#[allow(unused_imports)]
-use crate::message::StatefulSyncableServer;
-
-use crate::message::Syncable;
-use crate::primitive::Variant;
-use crate::Result;
+use crate::{
+    Result,
+    error::ProtocolError,
+    message::{Class, Syncable},
+    primitive::Variant,
+};
 
 /// Rules for triggering highlights
 #[derive(Default, Debug, Clone, PartialEq, NetworkList, NetworkMap)]
@@ -149,7 +144,7 @@ impl HighlightRuleManager {
 }
 
 #[cfg(feature = "client")]
-impl StatefulSyncableClient for HighlightRuleManager {
+impl crate::message::StatefulSyncableClient for HighlightRuleManager {
     fn sync_custom(&mut self, mut msg: crate::message::SyncMessage) -> Result<()>
     where
         Self: Sized,
@@ -175,7 +170,7 @@ impl StatefulSyncableClient for HighlightRuleManager {
 }
 
 #[cfg(feature = "server")]
-impl StatefulSyncableServer for HighlightRuleManager {
+impl crate::message::StatefulSyncableServer for HighlightRuleManager {
     fn sync_custom(&mut self, mut msg: crate::message::SyncMessage) -> Result<()>
     where
         Self: Sized,

@@ -43,9 +43,13 @@ tokio-util = { version = "0.7", features = ["codec"], optional = true }
 [features]
 framing = ["tokio", "tokio-util", "flate2", "bytes"]
 
-time = ["dep:time"]
-chrono = ["dep:chrono", "dep:chrono-tz", "dep:julianday", "julianday/chrono"]
-jiff = ["dep:jiff", "dep:julianday", "julianday/jiff"]
+time = ["time-mod"]
+chrono = ["chrono-mod"]
+jiff = ["jiff-mod"]
+
+time-mod = ["dep:time"]
+chrono-mod = ["dep:chrono", "dep:chrono-tz", "dep:julianday", "julianday/chrono"]
+jiff-mod = ["dep:jiff", "dep:julianday", "julianday/jiff"]
 
 # Either act as a client or a server
 client = []
@@ -58,7 +62,8 @@ default = ["client", "jiff"]
 
 [package.metadata.docs.rs]
 # document all features
-all-features = true
+all-features = false
+features = ["client", "server", "jiff", "time-mod", "chrono-mod"]
 # defines the configuration attribute `docsrs`
 rustdoc-args = ["--cfg", "docsrs"]
 

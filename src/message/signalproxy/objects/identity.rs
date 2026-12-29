@@ -2,23 +2,14 @@
 use libquassel_derive::sync;
 use libquassel_derive::{NetworkList, NetworkMap, Setters};
 
-use crate::message::Class;
-#[allow(unused_imports)]
-use crate::message::StatefulSyncableClient;
-#[allow(unused_imports)]
-use crate::message::StatefulSyncableServer;
+use crate::{
+    Result, SyncProxyError,
+    message::{Class, Syncable},
+    primitive::{IdentityId, USERTYPE, VariantMap},
+    serialize::{Deserialize, Serialize, VariantType},
+};
 
-use crate::message::Syncable;
-
-#[allow(unused_imports)]
 use crate::message::signalproxy::translation::NetworkMap;
-use crate::primitive::IdentityId;
-use crate::primitive::USERTYPE;
-use crate::primitive::VariantMap;
-use crate::serialize::Deserialize;
-use crate::serialize::Serialize;
-use crate::serialize::VariantType;
-use crate::{Result, SyncProxyError};
 
 /// The User information presented to an IRC Network
 #[derive(Default, Debug, Clone, PartialEq, NetworkMap, NetworkList, Setters)]
@@ -101,7 +92,7 @@ impl Identity {
 }
 
 #[cfg(feature = "client")]
-impl StatefulSyncableClient for Identity {
+impl crate::message::StatefulSyncableClient for Identity {
     fn sync_custom(&mut self, mut msg: crate::message::SyncMessage) -> Result<()>
     where
         Self: Sized,
@@ -133,7 +124,7 @@ impl StatefulSyncableClient for Identity {
 }
 
 #[cfg(feature = "server")]
-impl StatefulSyncableServer for Identity {}
+impl crate::message::StatefulSyncableServer for Identity {}
 
 impl Syncable for Identity {
     const CLASS: Class = Class::Identity;

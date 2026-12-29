@@ -1,14 +1,11 @@
 use libquassel_derive::sync;
 use libquassel_derive::{NetworkList, NetworkMap};
 
-#[allow(unused_imports)]
-use crate::message::StatefulSyncableClient;
-#[allow(unused_imports)]
-use crate::message::StatefulSyncableServer;
-use crate::message::{Class, Syncable};
-
-use crate::primitive::{BufferId, NetworkId, VariantList};
-use crate::{ProtocolError, Result, SyncProxyError};
+use crate::{
+    ProtocolError, Result, SyncProxyError,
+    message::{Class, Syncable},
+    primitive::{BufferId, NetworkId, VariantList},
+};
 
 /// Configuration for the Chat List displaying our buffers
 #[derive(Debug, Default, Clone, PartialEq, NetworkList, NetworkMap)]
@@ -80,7 +77,11 @@ impl BufferViewConfig {
     }
 
     pub fn move_buffer(&mut self, id: BufferId, pos: usize) -> Result<()> {
-        let old_pos = self.buffers.iter().position(|&x| x == id).ok_or(ProtocolError::BufferNotFound(id))?;
+        let old_pos = self
+            .buffers
+            .iter()
+            .position(|&x| x == id)
+            .ok_or(ProtocolError::BufferNotFound(id))?;
         self.buffers.remove(old_pos);
         self.buffers.insert(pos, id);
 
@@ -141,7 +142,7 @@ impl BufferViewConfig {
 }
 
 #[cfg(feature = "client")]
-impl StatefulSyncableClient for BufferViewConfig {
+impl crate::message::StatefulSyncableClient for BufferViewConfig {
     fn sync_custom(&mut self, mut msg: crate::message::SyncMessage) -> Result<()>
     where
         Self: Sized,
@@ -164,7 +165,7 @@ impl StatefulSyncableClient for BufferViewConfig {
 }
 
 #[cfg(feature = "server")]
-impl StatefulSyncableServer for BufferViewConfig {
+impl crate::message::StatefulSyncableServer for BufferViewConfig {
     fn sync_custom(&mut self, mut msg: crate::message::SyncMessage) -> Result<()>
     where
         Self: Sized,

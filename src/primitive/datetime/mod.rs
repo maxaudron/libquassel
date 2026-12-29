@@ -22,23 +22,54 @@
 
 #[cfg(all(feature = "time", feature = "chrono"))]
 compile_error!("feature \"time\" and feature \"chrono\" cannot be enabled at the same time");
+#[cfg(all(feature = "time", feature = "jiff"))]
+compile_error!("feature \"time\" and feature \"jiff\" cannot be enabled at the same time");
+#[cfg(all(feature = "chrono", feature = "jiff"))]
+compile_error!("feature \"chrono\" and feature \"jiff\" cannot be enabled at the same time");
+
+/// impl of DateTime, Date and Time for [`time`](::time) crate.
+/// Use feature flag `time` to enable as default impl or `time-mod` to only pull it in as an
+/// additional module.
+///
+/// Using it as a default implementation means any other types in this crate that need DateTime
+/// types will use the implementation from here. Only one of `time`, `chrono` or `jiff` can be
+/// used as the default implementation
+#[cfg(feature = "time-mod")]
+#[cfg_attr(docsrs, doc(cfg(any(feature = "time", feature = "time-mod"))))]
+pub mod time;
 
 #[cfg(feature = "time")]
-mod time;
-
-#[cfg(feature = "time")]
+#[cfg_attr(docsrs, doc(cfg(feature = "time")))]
 pub use time::*;
 
-#[cfg(feature = "chrono")]
-mod chrono;
+/// impl of DateTime, Date and Time for [`chrono`](::chrono) crate.
+/// Use feature flag `chrono` to enable as default impl or `chrono-mod` to only pull it in as an
+/// additional module.
+///
+/// Using it as a default implementation means any other types in this crate that need DateTime
+/// types will use the implementation from here. Only one of `time`, `chrono` or `jiff` can be
+/// used as the default implementation
+#[cfg(feature = "chrono-mod")]
+#[cfg_attr(docsrs, doc(cfg(any(feature = "chrono", feature = "chrono-mod"))))]
+pub mod chrono;
 
 #[cfg(feature = "chrono")]
+#[cfg_attr(docsrs, doc(cfg(feature = "chrono")))]
 pub use chrono::*;
 
-#[cfg(feature = "jiff")]
-mod jiff;
+/// impl of DateTime, Date and Time for the [`jiff`](::jiff) crate.
+/// Use feature flag `jiff` to enable as default impl or `jiff-mod` to only pull it in as an
+/// additional module.
+///
+/// Using it as a default implementation means any other types in this crate that need DateTime
+/// types will use the implementation from here. Only one of `time`, `chrono` or `jiff` can be
+/// used as the default implementation
+#[cfg(feature = "jiff-mod")]
+#[cfg_attr(docsrs, doc(cfg(any(feature = "jiff", feature = "jiff-mod"))))]
+pub mod jiff;
 
 #[cfg(feature = "jiff")]
+#[cfg_attr(docsrs, doc(cfg(feature = "jiff")))]
 pub use jiff::*;
 
 use crate::Result;
