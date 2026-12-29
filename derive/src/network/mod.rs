@@ -233,8 +233,9 @@ fn get_field_variant_type(field: &NetworkField) -> syn::Type {
 }
 
 fn generated_type(typ: &str) -> syn::Type {
-    syn::Type::from(syn::TypePath {
+    syn::Type::Path(syn::TypePath {
         qself: None,
+        attrs: vec![],
         path: syn::Path {
             leading_colon: None,
             segments: {
