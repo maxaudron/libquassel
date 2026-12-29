@@ -35,6 +35,9 @@ pub enum ProtocolError {
     #[cfg(feature = "time")]
     #[error("failed to deal with time: {0}")]
     TimeError(#[from] time::error::ComponentRange),
+    #[cfg(feature = "jiff")]
+    #[error("failed to deal with time: {0}")]
+    JiffError(#[from] jiff::Error),
     #[error("undefined local time")]
     UndefinedLocalTime,
     #[error("timestamp {0} out of range when creating DateTime")]

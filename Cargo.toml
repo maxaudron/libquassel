@@ -18,7 +18,8 @@ byteorder = "1.3.2"
 time = { version = "0.3", features = ["macros", "parsing", "local-offset"], optional = true }
 chrono = { version = "0.4", optional = true }
 chrono-tz = { version = "0.10", optional = true }
-julianday = { version = "1", optional = true }
+julianday = { version = "1.3", optional = true, default-features = false }
+jiff = { version = "1", optional = true }
 
 thiserror = "2"
 
@@ -43,7 +44,8 @@ tokio-util = { version = "0.7", features = ["codec"], optional = true }
 framing = ["tokio", "tokio-util", "flate2", "bytes"]
 
 time = ["dep:time"]
-chrono = ["dep:chrono", "dep:chrono-tz", "dep:julianday"]
+chrono = ["dep:chrono", "dep:chrono-tz", "dep:julianday", "julianday/chrono"]
+jiff = ["dep:jiff", "dep:julianday", "julianday/jiff"]
 
 # Either act as a client or a server
 client = []
@@ -52,7 +54,7 @@ server = []
 # Enable the test crate/feature for running benchmarks
 bench = []
 
-default = ["client", "time"]
+default = ["client", "jiff"]
 
 [package.metadata.docs.rs]
 # document all features

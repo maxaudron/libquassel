@@ -35,6 +35,12 @@ mod chrono;
 #[cfg(feature = "chrono")]
 pub use chrono::*;
 
+#[cfg(feature = "jiff")]
+mod jiff;
+
+#[cfg(feature = "jiff")]
+pub use jiff::*;
+
 use crate::Result;
 
 /// Generic implementation of common use tools over both time and chrono

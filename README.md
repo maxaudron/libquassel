@@ -1,6 +1,7 @@
-[![git mirror](https://img.shields.io/badge/git-repo-cba6f7?logo=git)](https://git.vapor.systems/libquassel.git)
-[![github mirror](https://img.shields.io/badge/github-repo-blue?logo=github)](https://github.com/maxaudron/libquassel)
-[![gitlab mirror](https://img.shields.io/badge/gitlab-repo-orange?logo=github)](https://gitlab.com/cocainefarm/libquassel)
+[![](https://img.shields.io/badge/git-repo-cba6f7?logo=git)]("https://git.vapor.systems/libquassel.git")
+[![](https://img.shields.io/badge/github-repo-blue?logo=github)]("https://github.com/maxaudron/libquassel")
+[![](https://img.shields.io/badge/gitlab-repo-orange?logo=gitlab)]("https://gitlab.com/audron/libquassel")
+[![](https://img.shields.io/badge/codeberg-repo-violet?logo=codeberg)]("https://codeberg.org/maxaudron/libquassel")
 
 Native rust implementation of the Quassel protocol and library functions
 
@@ -13,6 +14,7 @@ Native rust implementation of the Quassel protocol and library functions
 | framing              | Enable support for tokio\'s [codec::Framed](url:https://docs.rs/tokio-util/latest/tokio_util/codec/struct.Framed.html) |
 | time                 | Enable usage of the [time](url:https://docs.rs/time) crate for the DateTime implementation |
 | chrono                 | Enable usage of the [chrono](url:https://docs.rs/chrono) crate for the DateTime implementation |
+| jiff                 | Enable usage of the [jiff](url:https://docs.rs/jiff) crate for the DateTime implementation |
 | bench                | Enable the test crate/feature for running benchmarks                                                                   |
 
 # TODOs

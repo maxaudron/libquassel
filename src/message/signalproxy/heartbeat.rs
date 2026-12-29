@@ -14,6 +14,8 @@ impl HeartBeat {
         let timestamp = DateTime::now_utc();
         #[cfg(feature = "chrono")]
         let timestamp = chrono::Utc::now().fixed_offset();
+        #[cfg(feature = "jiff")]
+        let timestamp = jiff::ZonedDateTime::now().with_time_zone(jiff::tz::TimeZone::UTC);
         HeartBeatReply { timestamp }
     }
 }
@@ -22,7 +24,7 @@ impl Serialize for HeartBeat {
     fn serialize(&self) -> Result<Vec<std::primitive::u8>, ProtocolError> {
         vec![
             Variant::i32(MessageType::HeartBeat as i32),
-            Variant::DateTime(self.timestamp),
+            Variant::DateTime(self.timestamp.clone()),
         ]
         .serialize()
     }
@@ -58,7 +60,7 @@ impl Serialize for HeartBeatReply {
     fn serialize(&self) -> Result<Vec<std::primitive::u8>, ProtocolError> {
         vec![
             Variant::i32(MessageType::HeartBeatReply as i32),
-            Variant::DateTime(self.timestamp),
+            Variant::DateTime(self.timestamp.clone()),
         ]
         .serialize()
     }
