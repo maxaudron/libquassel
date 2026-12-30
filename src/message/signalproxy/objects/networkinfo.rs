@@ -114,6 +114,10 @@ impl NetworkInfo {
 
 impl Syncable for NetworkInfo {
     const CLASS: Class = Class::Network;
+
+    fn object_name(&self) -> Option<impl ToString> {
+        Some("GlobalNetworkConfig")
+    }
 }
 
 #[cfg(test)]

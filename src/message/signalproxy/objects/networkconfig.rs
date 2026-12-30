@@ -1,8 +1,8 @@
 use libquassel_derive::{NetworkList, NetworkMap, Setters};
 
 use crate::{
-    message::{Class, Syncable},
     ProtocolError,
+    message::{Class, Syncable},
 };
 
 /// Global IRC Network configuration

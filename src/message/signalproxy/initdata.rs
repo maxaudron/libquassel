@@ -3,8 +3,8 @@ use crate::message::MessageType;
 use crate::primitive::{Variant, VariantList};
 use crate::serialize::{Deserialize, Serialize};
 
-use super::objects::Types;
 use super::Class;
+use super::objects::Types;
 
 #[derive(Clone, Debug, std::cmp::PartialEq)]
 pub struct InitData {

@@ -1,9 +1,9 @@
 use libquassel_derive::{NetworkList, NetworkMap};
 
+use crate::Result;
 use crate::message::{Class, Syncable};
 #[allow(unused_imports)]
 use crate::primitive::Variant;
-use crate::Result;
 
 /// Store an Identities SSL Certificate and Key
 #[derive(Debug, Clone, PartialEq, NetworkList, NetworkMap, Default)]
@@ -53,4 +53,9 @@ impl crate::message::StatefulSyncableServer for CertManager {}
 
 impl Syncable for CertManager {
     const CLASS: Class = Class::CertManager;
+
+    // TODO IdentityId
+    fn object_name(&self) -> Option<impl ToString> {
+        None::<String>
+    }
 }

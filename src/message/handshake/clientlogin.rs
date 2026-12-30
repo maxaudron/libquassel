@@ -1,6 +1,6 @@
+use crate::HandshakeSerialize;
 use crate::error::ProtocolError;
 use crate::primitive::{Variant, VariantMap};
-use crate::HandshakeSerialize;
 
 /// Login to the core with user data
 /// username and password are transmitted in plain text

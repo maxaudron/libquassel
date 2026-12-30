@@ -52,7 +52,9 @@ pub struct HeartBeatReply {
 
 impl From<HeartBeat> for HeartBeatReply {
     fn from(value: HeartBeat) -> Self {
-        Self { timestamp: value.timestamp }
+        Self {
+            timestamp: value.timestamp,
+        }
     }
 }
 

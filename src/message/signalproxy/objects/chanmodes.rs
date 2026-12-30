@@ -1,9 +1,9 @@
 use std::collections::HashMap;
 
 use crate::{
+    ProtocolError, Result,
     message::NetworkMap,
     primitive::{StringList, Variant, VariantMap},
-    ProtocolError, Result,
 };
 
 /// Irc Channel modes

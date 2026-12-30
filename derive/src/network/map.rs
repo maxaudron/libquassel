@@ -1,7 +1,7 @@
 use proc_macro2::{Ident, TokenStream};
 use quote::quote;
 
-use super::{get_field_variant_type, NetworkField};
+use super::{NetworkField, get_field_variant_type};
 
 pub(crate) fn to(fields: &[NetworkField]) -> Vec<TokenStream> {
     fields
@@ -54,7 +54,7 @@ pub(crate) fn from(fields: &[NetworkField]) -> Vec<TokenStream> {
             } else {
                 quote! { ok_or(crate::ProtocolError::MissingField(#field_rename.to_string()))? }
             };
-            
+
             let unwrap_try = if field.default {
                 quote! { .unwrap_or_default() }
             } else {

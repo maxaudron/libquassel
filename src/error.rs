@@ -1,4 +1,7 @@
+use crossbeam_channel::SendError;
 use thiserror::Error;
+
+use crate::message::Message;
 
 #[derive(Debug, Error)]
 pub enum ProtocolError {
@@ -47,7 +50,7 @@ pub enum ProtocolError {
     #[error("failed to parse int: {0}")]
     ParseIntError(#[from] std::num::ParseIntError),
     #[error("error in sync proxy: {0}")]
-    SyncProxyError(#[from] SyncProxyError),
+    MsgProxyError(#[from] MsgProxyError),
     #[error("error in features: {0}")]
     FeatureError(#[from] FeatureError),
     #[error("got unkown HighlightNickType: {0}")]
@@ -68,15 +71,17 @@ pub enum ProtocolError {
     // TODO potentially move this to a higher error type for the object implementations
     // to sepperate it from parser errors
     #[error("buffer was not found: {0:?}")]
-    BufferNotFound(crate::primitive::BufferId)
+    BufferNotFound(crate::primitive::BufferId),
 }
 
 #[derive(Debug, Error)]
-pub enum SyncProxyError {
+pub enum MsgProxyError {
     #[error("SYNC_PROXY was already initialized")]
     AlreadyInitialized,
     #[error("SYNC_PROXY was not yet initialized")]
     NotInitialized,
+    #[error("error sending to channel: {0}")]
+    ChannelError(#[from] SendError<Message>),
 }
 
 #[derive(Debug, Error)]

@@ -1,5 +1,5 @@
 use crate::{
-    error::{ProtocolError, SyncProxyError},
+    error::{MsgProxyError, ProtocolError},
     primitive::VariantList,
     serialize::{Deserialize, Serialize},
 };
@@ -31,62 +31,73 @@ use once_cell::sync::OnceCell;
 
 use crate::error::Result;
 
-pub static SYNC_PROXY: OnceCell<SyncProxy> = OnceCell::new();
+pub static MSG_PROXY: OnceCell<MsgProxy> = OnceCell::new();
 
 #[derive(Debug, Clone)]
 #[allow(dead_code)]
-pub struct SyncProxy {
-    sync_channel: crossbeam_channel::Sender<SyncMessage>,
-    rpc_channel: crossbeam_channel::Sender<RpcCall>,
+pub struct MsgProxy {
+    sender: crossbeam_channel::Sender<Message>,
+    receiver: crossbeam_channel::Receiver<Message>,
 }
 
-/// SyncProxy sends sync and rpc messages
-impl SyncProxy {
-    /// Initialize the global SYNC_PROXY object and return receiver ends for the SyncMessage and RpcCall channels
-    pub fn init(
-        cap: usize,
-    ) -> Result<(
-        crossbeam_channel::Receiver<SyncMessage>,
-        crossbeam_channel::Receiver<RpcCall>,
-    )> {
-        let (sync_tx, sync_rx) = crossbeam_channel::bounded(cap);
-        let (rpc_tx, rpc_rx) = crossbeam_channel::bounded(cap);
+/// SyncProxy is used to have the library internals send [SyncMessage] and [RpcCall] messages to a
+/// handler of your choice.
+///
+/// You get a crossbeam channel with type [Message] and can then hand these messages to your
+/// network loop for serialization and submission.
+impl MsgProxy {
+    /// Initialize the global SYNC_PROXY object and return the receiver end for the [Message] channel
+    pub fn init(cap: usize) -> Result<crossbeam_channel::Receiver<Message>> {
+        let (sender, receiver) = crossbeam_channel::bounded(cap);
 
-        SYNC_PROXY
-            .set(SyncProxy {
-                sync_channel: sync_tx,
-                rpc_channel: rpc_tx,
+        MSG_PROXY
+            .set(MsgProxy {
+                sender,
+                receiver: receiver.clone(),
             })
-            .map_err(|_| SyncProxyError::AlreadyInitialized)?;
+            .map_err(|_| MsgProxyError::AlreadyInitialized)?;
 
-        Ok((sync_rx, rpc_rx))
+        Ok(receiver)
     }
 
     /// Send a SyncMessage
     fn sync(
         &self,
         class_name: Class,
-        object_name: Option<&str>,
+        object_name: Option<impl ToString>,
         function: &str,
         params: VariantList,
     ) -> Result<()> {
+        let object_name = if let Some(object_name) = object_name {
+            object_name.to_string()
+        } else {
+            "".to_string()
+        };
+
         let msg = SyncMessage {
             class_name,
-            object_name: object_name.unwrap_or("").to_string(),
+            object_name,
             slot_name: function.to_string(),
             params,
         };
 
-        debug!("submitting {:#?}", msg);
-        self.sync_channel
-            .send(msg)
-            .map_err(|_| SyncProxyError::AlreadyInitialized)?;
+        debug!("submitting SyncMessage {:#?}", msg);
+        self.sender
+            .send(msg.into())
+            .map_err(MsgProxyError::ChannelError)?;
 
         Ok(())
     }
 
     /// Send an RpcCall
-    fn rpc(&self, _function: &str, _params: VariantList) {}
+    fn rpc(&self, msg: RpcCall) -> Result<()> {
+        debug!("submitting RpcCall {:#?}", msg);
+        self.sender
+            .send(msg.into())
+            .map_err(MsgProxyError::ChannelError)?;
+
+        Ok(())
+    }
 }
 
 /// A base Syncable Object
@@ -94,27 +105,29 @@ impl SyncProxy {
 /// Provides default implementations for sending SyncMessages and
 /// RpcCalls so you usually only have to set the CLASS const.
 ///
-/// If the object name has to be set implement the send_sync() function.
+/// If the object name has to be set implement the object_name() method.
 pub trait Syncable {
     /// The Class of the object as transmitted in the SyncMessage
     const CLASS: Class;
 
     /// Send a SyncMessage.
     fn send_sync(&self, function: &str, params: VariantList) -> Result<()> {
-        crate::message::signalproxy::SYNC_PROXY
+        crate::message::signalproxy::MSG_PROXY
             .get()
-            .ok_or(SyncProxyError::NotInitialized)?
-            .sync(Self::CLASS, None, function, params)?;
-        Ok(())
+            .ok_or(MsgProxyError::NotInitialized)?
+            .sync(Self::CLASS, self.object_name(), function, params)
     }
 
     /// Send a RpcCall
-    fn send_rpc(&self, function: &str, params: VariantList) -> Result<()> {
-        crate::message::signalproxy::SYNC_PROXY
+    fn send_rpc(&self, msg: RpcCall) -> Result<()> {
+        crate::message::signalproxy::MSG_PROXY
             .get()
-            .ok_or(SyncProxyError::NotInitialized)?
-            .rpc(function, params);
-        Ok(())
+            .ok_or(MsgProxyError::NotInitialized)?
+            .rpc(msg)
+    }
+
+    fn object_name(&self) -> Option<impl ToString> {
+        None::<&str>
     }
 
     fn init(&mut self, data: Self)

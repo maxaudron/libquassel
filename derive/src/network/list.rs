@@ -1,7 +1,7 @@
 use proc_macro2::TokenStream;
 use quote::quote;
 
-use super::{get_field_variant_type, NetworkField};
+use super::{NetworkField, get_field_variant_type};
 
 pub(crate) fn to(fields: &[NetworkField]) -> Vec<TokenStream> {
     fields

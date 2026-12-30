@@ -39,7 +39,6 @@ impl std::ops::Deref for NetworkId {
 impl VariantType for NetworkId {
     const TYPE: u32 = primitive::USERTYPE;
     const NAME: &str = "NetworkId";
-
 }
 
 #[cfg(test)]

@@ -231,6 +231,11 @@ impl crate::message::StatefulSyncableServer for IrcChannel {
 
 impl Syncable for IrcChannel {
     const CLASS: Class = Class::IrcChannel;
+
+    // TODO NetworkId
+    fn object_name(&self) -> Option<impl ToString> {
+        Some(&self.name)
+    }
 }
 
 #[cfg(test)]

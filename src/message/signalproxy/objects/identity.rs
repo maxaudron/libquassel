@@ -3,7 +3,7 @@ use libquassel_derive::sync;
 use libquassel_derive::{NetworkList, NetworkMap, Setters};
 
 use crate::{
-    Result, SyncProxyError,
+    Result,
     message::{Class, Syncable},
     primitive::{IdentityId, USERTYPE, VariantMap},
     serialize::{Deserialize, Serialize, VariantType},
@@ -129,10 +129,7 @@ impl crate::message::StatefulSyncableServer for Identity {}
 impl Syncable for Identity {
     const CLASS: Class = Class::Identity;
 
-    fn send_sync(&self, function: &str, params: crate::primitive::VariantList) -> crate::Result<()> {
-        crate::message::signalproxy::SYNC_PROXY
-            .get()
-            .ok_or(SyncProxyError::NotInitialized)?
-            .sync(Self::CLASS, Some(&self.identity_id.to_string()), function, params)
+    fn object_name(&self) -> Option<impl ToString> {
+        Some(self.identity_id.0)
     }
 }

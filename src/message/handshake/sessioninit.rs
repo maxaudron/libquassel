@@ -1,8 +1,8 @@
-use crate::error::{ProtocolError, Result};
-use crate::message::objects::Identity;
-use crate::message::NetworkMap;
-use crate::primitive::{BufferInfo, NetworkId, Variant, VariantList, VariantMap};
 use crate::HandshakeSerialize;
+use crate::error::{ProtocolError, Result};
+use crate::message::NetworkMap;
+use crate::message::objects::Identity;
+use crate::primitive::{BufferInfo, NetworkId, Variant, VariantList, VariantMap};
 
 /// SessionInit is received along with ClientLoginAck to initialize that user Session
 /// Upon receiving this the client needs to send [`crate::message::InitRequest`] for the Networks using the NetworkId

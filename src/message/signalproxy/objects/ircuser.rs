@@ -1,5 +1,5 @@
 use crate::{
-    Result, SyncProxyError,
+    Result,
     message::{Class, NetworkMap, Syncable},
     primitive::{DateTime, StringList, USERTYPE, VariantMap},
     serialize::{Deserialize, Serialize, VariantType},
@@ -170,11 +170,10 @@ impl crate::message::StatefulSyncableServer for IrcUser {}
 impl Syncable for IrcUser {
     const CLASS: Class = Class::IrcUser;
 
-    fn send_sync(&self, function: &str, params: crate::primitive::VariantList) -> Result<()> {
-        crate::message::signalproxy::SYNC_PROXY
-            .get()
-            .ok_or(SyncProxyError::NotInitialized)?
-            .sync(Self::CLASS, None, function, params)
+    fn object_name(&self) -> Option<impl ToString> {
+        // TODO the first argument has to be the network id
+        // need to figure out where to get that from
+        Some(format!("{}/{}", 0, self.user))
     }
 }
 

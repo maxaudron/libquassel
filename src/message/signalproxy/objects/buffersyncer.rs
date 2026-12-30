@@ -1,12 +1,12 @@
 use std::collections::HashMap;
 
 use crate::{
+    ProtocolError, Result,
     message::{Class, Syncable},
     primitive::{BufferId, MessageType, MsgId},
-    ProtocolError, Result,
 };
 
-use libquassel_derive::{sync, NetworkList, NetworkMap};
+use libquassel_derive::{NetworkList, NetworkMap, sync};
 
 /// Contains meta information about buffers like it's activity and number of highlights
 #[derive(Default, Debug, Clone, PartialEq, NetworkList, NetworkMap)]

@@ -159,7 +159,7 @@ pub(crate) fn from(fields: &[NetworkField]) -> Vec<TokenStream> {
                     std::convert::TryInto::try_into(input.remove(0))#unwrap
                 },
             };
-            
+
             let unwrap = if field.default {
                 quote! { unwrap_or_default() }
             } else {

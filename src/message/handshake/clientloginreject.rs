@@ -1,6 +1,6 @@
+use crate::HandshakeSerialize;
 use crate::error::ProtocolError;
 use crate::primitive::{Variant, VariantMap};
-use crate::HandshakeSerialize;
 
 /// ClientLoginReject is received after the client failed to login
 /// It contains an error message as String

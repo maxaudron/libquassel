@@ -1,6 +1,6 @@
+use crate::HandshakeSerialize;
 use crate::error::ProtocolError;
 use crate::primitive::{Variant, VariantMap};
-use crate::HandshakeSerialize;
 
 /// ClientInitReject is received when the initialization fails
 #[derive(Debug, Clone)]

@@ -1,6 +1,6 @@
 use crate::{
-    serialize::{Deserialize, Serialize},
     ProtocolError,
+    serialize::{Deserialize, Serialize},
 };
 
 #[derive(Debug, Default)]

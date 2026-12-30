@@ -2,9 +2,9 @@ use libquassel_derive::sync;
 use libquassel_derive::{NetworkList, NetworkMap};
 
 use crate::{
-    ProtocolError, Result, SyncProxyError,
+    ProtocolError, Result,
     message::{Class, Syncable},
-    primitive::{BufferId, NetworkId, VariantList},
+    primitive::{BufferId, NetworkId},
 };
 
 /// Configuration for the Chat List displaying our buffers
@@ -205,16 +205,8 @@ impl crate::message::StatefulSyncableServer for BufferViewConfig {
 impl Syncable for BufferViewConfig {
     const CLASS: Class = Class::BufferViewConfig;
 
-    fn send_sync(&self, function: &str, params: VariantList) -> Result<()> {
-        crate::message::signalproxy::SYNC_PROXY
-            .get()
-            .ok_or(SyncProxyError::NotInitialized)?
-            .sync(
-                Self::CLASS,
-                Some(&self.buffer_view_id.to_string()),
-                function,
-                params,
-            )
+    fn object_name(&self) -> Option<impl ToString> {
+        Some(self.buffer_view_id)
     }
 }
 

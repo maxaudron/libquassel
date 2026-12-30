@@ -111,10 +111,7 @@ impl QuasselCodec {
         self.builder.compression_level(val);
     }
 
-    fn decode_frame(
-        buf: &mut BytesMut,
-        max_frame_len: usize,
-    ) -> Result<Option<BytesMut>, QuasselCodecError> {
+    fn decode_frame(buf: &mut BytesMut, max_frame_len: usize) -> Result<Option<BytesMut>, QuasselCodecError> {
         const HEAD_LEN: usize = 4;
 
         if buf.len() < HEAD_LEN {

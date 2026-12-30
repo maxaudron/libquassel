@@ -51,11 +51,11 @@
 #![allow(unused_variables, unused_imports)]
 #![allow(non_snake_case, dead_code)]
 
-use libquassel_derive::{sync, NetworkMap};
+use libquassel_derive::{NetworkMap, sync};
 
+use crate::Result;
 use crate::message::{Class, Syncable};
 use crate::primitive::{BufferId, MessageType, MsgId, VariantList};
-use crate::Result;
 
 /// Receive and Request Backlog
 /// All "request" functions are Client to Server and all "receive" functions are Server to Client

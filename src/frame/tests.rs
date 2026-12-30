@@ -229,8 +229,7 @@ fn compress_stream(frames: &[&[u8]]) -> Vec<u8> {
         input.extend_from_slice(frame);
         // compress_vec only writes into the spare capacity of the output vector
         out.reserve(64 + 2 * (4 + frame.len()));
-        comp.compress_vec(&input, &mut out, FlushCompress::Sync)
-            .unwrap();
+        comp.compress_vec(&input, &mut out, FlushCompress::Sync).unwrap();
     }
 
     out
@@ -262,10 +261,7 @@ pub fn read_multi_frame_compressed_split() {
 
     for split in 1..blob.len() {
         let io = FramedRead::new(
-            Builder::new()
-                .read(&blob[..split])
-                .read(&blob[split..])
-                .build(),
+            Builder::new().read(&blob[..split]).read(&blob[split..]).build(),
             QuasselCodec::builder().compression(true).new_codec(),
         );
         pin_mut!(io);
@@ -308,7 +304,11 @@ pub fn read_compressed_stream_byte_by_byte() {
 #[test]
 pub fn read_compressed_stream_random_chunks() {
     let frames: Vec<Vec<u8>> = (0..50u32)
-        .map(|i| (0..(1 + i * 13)).map(|j| ((i * 11 + j * 3) % 251) as u8).collect())
+        .map(|i| {
+            (0..(1 + i * 13))
+                .map(|j| ((i * 11 + j * 3) % 251) as u8)
+                .collect()
+        })
         .collect();
     let refs: Vec<&[u8]> = frames.iter().map(Vec::as_slice).collect();
     let blob = compress_stream(&refs);

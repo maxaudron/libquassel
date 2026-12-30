@@ -92,8 +92,8 @@
 //! })
 //! ```
 use crate::{
-    primitive::{Variant, VariantList},
     ProtocolError, Result,
+    primitive::{Variant, VariantList},
 };
 
 #[deprecated(

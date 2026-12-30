@@ -36,8 +36,8 @@ use libquassel_derive::From;
 use log::debug;
 
 use super::{NetworkList, NetworkMap};
-use crate::primitive::VariantList;
 use crate::Result;
+use crate::primitive::VariantList;
 
 /// Central Enum containing and identifying all Quassel Protocol Types:
 ///
@@ -133,9 +133,7 @@ impl Types {
             "CertManager" => Types::CertManager(Box::new(CertManager::from_network_list(input)?)),
             "Network" => Types::Network(Box::new(Network::from_network_list(input)?)),
             "NetworkInfo" => Types::NetworkInfo(Box::new(NetworkInfo::from_network_list(input)?)),
-            "NetworkConfig" => {
-                Types::NetworkConfig(Box::new(NetworkConfig::from_network_list(input)?))
-            }
+            "NetworkConfig" => Types::NetworkConfig(Box::new(NetworkConfig::from_network_list(input)?)),
             _ => Types::Unknown(Box::new(input.to_owned())),
         })
     }

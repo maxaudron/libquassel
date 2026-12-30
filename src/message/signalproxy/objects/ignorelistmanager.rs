@@ -1,10 +1,10 @@
 use crate::{
+    ProtocolError, Result,
     message::{Class, Syncable},
     primitive::Variant,
-    ProtocolError, Result,
 };
 
-use libquassel_derive::{sync, NetworkList, NetworkMap};
+use libquassel_derive::{NetworkList, NetworkMap, sync};
 use num_derive::{FromPrimitive, ToPrimitive};
 
 /// User configuration for ignoring specific irc channel activity

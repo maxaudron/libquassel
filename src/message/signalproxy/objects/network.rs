@@ -252,6 +252,11 @@ impl Network {
 
 impl Syncable for Network {
     const CLASS: Class = Class::Network;
+
+    // TODO NetworkId
+    fn object_name(&self) -> Option<impl ToString> {
+        Some("")
+    }
 }
 
 #[cfg(feature = "client")]

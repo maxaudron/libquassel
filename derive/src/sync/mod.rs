@@ -1,10 +1,10 @@
 use quote::quote;
 use syn::{
-    self, bracketed,
+    self, Expr, Result, Token, bracketed,
     parse::{Parse, ParseStream},
     parse_macro_input,
     punctuated::Punctuated,
-    token, Expr, Result, Token,
+    token,
 };
 
 #[derive(Debug)]
