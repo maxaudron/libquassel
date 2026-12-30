@@ -3,7 +3,7 @@
 //! This module provides a relativly generic example implementation for handling the whole quassel session in
 //! an application. This won't be usable in all cases but e.g. imediate mode GUIs can use it directly.
 
-use std::collections::HashMap;
+use std::{collections::HashMap, ops::DerefMut};
 
 #[cfg(feature = "client")]
 use crate::message::StatefulSyncableClient;
@@ -19,7 +19,7 @@ use crate::{
         handshake::SessionInit,
         objects::{Types, *},
     },
-    primitive::{IdentityId, NetworkId},
+    primitive::{BufferId, BufferInfo, IdentityId, NetworkId},
 };
 
 /// Central struct that hold all our state
@@ -36,6 +36,8 @@ pub struct Session {
     pub ignore_list_manager: IgnoreListManager,
     pub networks: HashMap<NetworkId, Network>,
     pub network_config: NetworkConfig,
+
+    pub buffers: HashMap<BufferId, BufferInfo>,
 }
 
 /// The Session Trait is the main point of entry and implements the basic logic
@@ -43,19 +45,19 @@ pub struct Session {
 /// Default implementations to handle sync and init of data structures is provided and you only have to
 /// provide the getter functions.
 pub trait SessionManager {
-    fn alias_manager(&mut self) -> &mut AliasManager;
-    fn buffer_syncer(&mut self) -> &mut BufferSyncer;
-    fn backlog_manager(&mut self) -> &mut BacklogManager;
-    fn buffer_view_manager(&mut self) -> &mut BufferViewManager;
-    fn cert_manager(&mut self) -> &mut CertManager;
-    fn core_info(&mut self) -> &mut CoreInfo;
-    fn highlight_rule_manager(&mut self) -> &mut HighlightRuleManager;
-    fn identities(&mut self) -> &mut HashMap<IdentityId, Identity>;
-    fn identity(&mut self, id: IdentityId) -> Option<&mut Identity>;
-    fn ignore_list_manager(&mut self) -> &mut IgnoreListManager;
-    fn networks(&mut self) -> &mut HashMap<NetworkId, Network>;
-    fn network(&mut self, id: i32) -> Option<&mut Network>;
-    fn network_config(&mut self) -> &mut NetworkConfig;
+    fn alias_manager(&mut self) -> impl DerefMut<Target = AliasManager>;
+    fn buffer_syncer(&mut self) -> impl DerefMut<Target = BufferSyncer>;
+    fn backlog_manager(&mut self) -> impl DerefMut<Target = BacklogManager>;
+    fn buffer_view_manager(&mut self) -> impl DerefMut<Target = BufferViewManager>;
+    fn cert_manager(&mut self) -> impl DerefMut<Target = CertManager>;
+    fn core_info(&mut self) -> impl DerefMut<Target = CoreInfo>;
+    fn highlight_rule_manager(&mut self) -> impl DerefMut<Target = HighlightRuleManager>;
+    fn identities(&mut self) -> impl DerefMut<Target = HashMap<IdentityId, Identity>>;
+    fn ignore_list_manager(&mut self) -> impl DerefMut<Target = IgnoreListManager>;
+    fn networks(&mut self) -> impl DerefMut<Target = HashMap<NetworkId, Network>>;
+    fn network_config(&mut self) -> impl DerefMut<Target = NetworkConfig>;
+
+    fn buffers(&mut self) -> impl DerefMut<Target = HashMap<BufferId, BufferInfo>>;
 
     /// Handles an incoming [SyncMessage] and passes it on to the correct destination Object.
     fn sync(&mut self, msg: SyncMessage) -> Result<(), ProtocolError>
@@ -74,7 +76,7 @@ pub trait SessionManager {
             Class::HighlightRuleManager => self.highlight_rule_manager().sync(msg),
             Class::Identity => {
                 let identity_id: i32 = msg.object_name.parse()?;
-                if let Some(identity) = self.identity(identity_id.into()) {
+                if let Some(identity) = self.identities().get_mut(&identity_id.into()) {
                     identity.sync(msg)?;
                 } else {
                     warn!("could not find identity with id: {:?}", identity_id);
@@ -85,7 +87,7 @@ pub trait SessionManager {
             Class::CertManager => self.cert_manager().sync(msg),
             Class::Network => {
                 let id: i32 = msg.object_name.parse()?;
-                if let Some(network) = self.network(id) {
+                if let Some(network) = self.networks().get_mut(&id.into()) {
                     network.sync(msg)?;
                 }
                 Ok(())
@@ -114,7 +116,7 @@ pub trait SessionManager {
 
                 debug!("Syncing IrcChannel {} in Network {:?}", channel, network_id);
 
-                if let Some(network) = self.network(network_id) {
+                if let Some(network) = self.networks().get_mut(&network_id.into()) {
                     if network.irc_channels.get_mut(channel).is_none() {
                         warn!(
                             "Could not find IrcChannel {} in Network {:?}",
@@ -168,7 +170,7 @@ pub trait SessionManager {
 
                 debug!("Syncing IrcUser {} in Network {:?}", user, network_id);
 
-                if let Some(network) = self.network(network_id) {
+                if let Some(network) = self.networks().get_mut(&network_id.into()) {
                     if let Some(user) = network.irc_users.get_mut(user) {
                         user.sync(msg)?;
                         // TODO we probably need to deal with the quit here?
@@ -186,11 +188,14 @@ pub trait SessionManager {
         }
     }
 
+    /// Transfer data from [SessionInit] received after the handshake into our session stores
     fn session_init(&mut self, data: SessionInit) {
-        let identities = self.identities();
         for identity in data.identities {
-            identities.insert(identity.identity_id, identity);
+            self.identities().insert(identity.identity_id, identity);
         }
+
+        self.buffers()
+            .extend(data.buffers.iter().cloned().map(|b| (b.id, b)));
     }
 
     /// Handles an [InitData] messages and initializes the SessionManagers Objects.
@@ -223,7 +228,7 @@ pub trait SessionManager {
                 let name = name
                     .next()
                     .ok_or(ProtocolError::BrokenObjectName(data.object_name.clone()))?;
-                if let Some(network) = self.network(id) {
+                if let Some(network) = self.networks().get_mut(&id.into()) {
                     network.add_channel(name, *channel)
                 }
             }
@@ -236,7 +241,7 @@ pub trait SessionManager {
                 let name = name
                     .next()
                     .ok_or(ProtocolError::BrokenObjectName(data.object_name.clone()))?;
-                if let Some(network) = self.network(id) {
+                if let Some(network) = self.networks().get_mut(&id.into()) {
                     network.add_user(name, *user)
                 }
             }
@@ -250,55 +255,51 @@ pub trait SessionManager {
 }
 
 impl SessionManager for Session {
-    fn alias_manager(&mut self) -> &mut AliasManager {
+    fn alias_manager(&mut self) -> impl DerefMut<Target = AliasManager> {
         &mut self.alias_manager
     }
 
-    fn buffer_syncer(&mut self) -> &mut BufferSyncer {
+    fn buffer_syncer(&mut self) -> impl DerefMut<Target = BufferSyncer> {
         &mut self.buffer_syncer
     }
 
-    fn backlog_manager(&mut self) -> &mut BacklogManager {
+    fn backlog_manager(&mut self) -> impl DerefMut<Target = BacklogManager> {
         &mut self.backlog_manager
     }
 
-    fn buffer_view_manager(&mut self) -> &mut BufferViewManager {
+    fn buffer_view_manager(&mut self) -> impl DerefMut<Target = BufferViewManager> {
         &mut self.buffer_view_manager
     }
 
-    fn cert_manager(&mut self) -> &mut CertManager {
+    fn cert_manager(&mut self) -> impl DerefMut<Target = CertManager> {
         &mut self.cert_manager
     }
 
-    fn core_info(&mut self) -> &mut CoreInfo {
+    fn core_info(&mut self) -> impl DerefMut<Target = CoreInfo> {
         &mut self.core_info
     }
 
-    fn highlight_rule_manager(&mut self) -> &mut HighlightRuleManager {
+    fn highlight_rule_manager(&mut self) -> impl DerefMut<Target = HighlightRuleManager> {
         &mut self.highlight_rule_manager
     }
 
-    fn identities(&mut self) -> &mut HashMap<IdentityId, Identity> {
+    fn identities(&mut self) -> impl DerefMut<Target = HashMap<IdentityId, Identity>> {
         &mut self.identities
     }
 
-    fn identity(&mut self, id: IdentityId) -> Option<&mut Identity> {
-        self.identities.get_mut(&id)
-    }
-
-    fn ignore_list_manager(&mut self) -> &mut IgnoreListManager {
+    fn ignore_list_manager(&mut self) -> impl DerefMut<Target = IgnoreListManager> {
         &mut self.ignore_list_manager
     }
 
-    fn networks(&mut self) -> &mut HashMap<NetworkId, Network> {
+    fn networks(&mut self) -> impl DerefMut<Target = HashMap<NetworkId, Network>> {
         &mut self.networks
     }
 
-    fn network(&mut self, id: i32) -> Option<&mut Network> {
-        self.networks.get_mut(&NetworkId(id))
+    fn network_config(&mut self) -> impl DerefMut<Target = NetworkConfig> {
+        &mut self.network_config
     }
 
-    fn network_config(&mut self) -> &mut NetworkConfig {
-        &mut self.network_config
+    fn buffers(&mut self) -> impl DerefMut<Target = HashMap<BufferId, BufferInfo>> {
+        &mut self.buffers
     }
 }
