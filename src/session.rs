@@ -235,7 +235,7 @@ pub trait SessionManager {
             }
             Types::IrcChannel(mut channel) => {
                 let mut name = data.object_name.split("/");
-                let id = name
+                let network_id = name
                     .next()
                     .ok_or(ProtocolError::BrokenObjectName(data.object_name.clone()))?
                     .parse::<i32>()?
@@ -243,11 +243,11 @@ pub trait SessionManager {
                 let name = name
                     .next()
                     .ok_or(ProtocolError::BrokenObjectName(data.object_name.clone()))?;
-                channel.network_id = id;
-                if let Some(network) = self.networks().get_mut(&id) {
+                channel.network_id = network_id;
+                if let Some(network) = self.networks().get_mut(&network_id) {
                     network.add_channel(name, *channel)
                 } else {
-                    warn!("got irc channel: {name} but its network ({id:?}) is not initialized yet")
+                    warn!("got irc channel: {name} but its network ({network_id:?}) is not initialized yet")
                 }
                 // TODO this could potentially lead to problems if we get out of order messages
                 // and we get the channels before we could init the network
@@ -255,7 +255,7 @@ pub trait SessionManager {
             }
             Types::IrcUser(mut user) => {
                 let mut name = data.object_name.split("/");
-                let id = name
+                let network_id = name
                     .next()
                     .ok_or(ProtocolError::BrokenObjectName(data.object_name.clone()))?
                     .parse::<i32>()?
@@ -263,8 +263,8 @@ pub trait SessionManager {
                 let name = name
                     .next()
                     .ok_or(ProtocolError::BrokenObjectName(data.object_name.clone()))?;
-                user.network_id = id;
-                if let Some(network) = self.networks().get_mut(&id) {
+                user.network_id = network_id;
+                if let Some(network) = self.networks().get_mut(&network_id) {
                     network.add_user(name, *user)
                 }
             }

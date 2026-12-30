@@ -40,7 +40,6 @@ pub struct IrcChannel {
     pub encrypted: bool,
 }
 
-
 impl VariantType for IrcChannel {
     const TYPE: u32 = USERTYPE;
     const NAME: &str = "IrcChannel";
