@@ -9,7 +9,7 @@ use libquassel_derive::{NetworkMap, Setters, sync};
 
 use crate::message::signalproxy::translation::NetworkMap;
 use crate::message::{Class, NetworkList, Syncable};
-use crate::primitive::{USERTYPE, Variant, VariantList, VariantMap};
+use crate::primitive::{NetworkId, USERTYPE, Variant, VariantList, VariantMap};
 use crate::serialize::{Deserialize, Serialize, VariantType};
 use crate::{ProtocolError, Result};
 
@@ -18,6 +18,8 @@ use super::{ircchannel::IrcChannel, ircuser::IrcUser, networkinfo::NetworkInfo};
 /// An IRC Network containing it's Users and Channels
 #[derive(Default, Debug, Clone, PartialEq, Setters)]
 pub struct Network {
+    #[setter(skip)]
+    pub id: NetworkId,
     pub my_nick: String,
     pub latency: i32,
     pub current_server: String,
@@ -253,9 +255,8 @@ impl Network {
 impl Syncable for Network {
     const CLASS: Class = Class::Network;
 
-    // TODO NetworkId
     fn object_name(&self) -> Option<impl ToString> {
-        Some("")
+        Some(self.id.0)
     }
 }
 
@@ -503,6 +504,7 @@ impl crate::message::signalproxy::NetworkMap for Network {
         };
 
         let mut network = Self {
+            id: NetworkId::default(),
             my_nick: input
                 .remove("myNick")
                 .ok_or(ProtocolError::MissingField(s!("myNick")))?

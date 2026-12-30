@@ -1,7 +1,7 @@
 use crate::{
     Result,
     message::{Class, NetworkMap, Syncable},
-    primitive::{DateTime, StringList, USERTYPE, VariantMap},
+    primitive::{DateTime, NetworkId, StringList, USERTYPE, VariantMap},
     serialize::{Deserialize, Serialize, VariantType},
 };
 
@@ -15,6 +15,13 @@ use libquassel_derive::{NetworkList, NetworkMap, Setters};
 #[derive(Debug, Clone, PartialEq, NetworkList, NetworkMap, Setters)]
 #[network(repr = "maplist")]
 pub struct IrcUser {
+    /// ID of the network this object belongs to
+    ///
+    /// Not present in the network presentation and must be initialized by the user or
+    /// [crate::session::SessionManager]
+    #[network(skip, default)]
+    pub network_id: NetworkId,
+
     pub user: String,
     pub host: String,
     pub nick: String,
@@ -31,6 +38,7 @@ pub struct IrcUser {
     pub server: String,
     #[network(rename = "ircOperator")]
     pub irc_operator: String,
+    // TODO last away message
     // #[quassel(name = "lastAwayMessage")]
     // pub last_away_message: i32,
     #[network(rename = "lastAwayMessageTime")]
@@ -171,9 +179,7 @@ impl Syncable for IrcUser {
     const CLASS: Class = Class::IrcUser;
 
     fn object_name(&self) -> Option<impl ToString> {
-        // TODO the first argument has to be the network id
-        // need to figure out where to get that from
-        Some(format!("{}/{}", 0, self.user))
+        Some(format!("{}/{}", self.network_id.0, self.user))
     }
 }
 
@@ -186,6 +192,7 @@ mod tests {
 
     fn get_runtime() -> IrcUser {
         IrcUser {
+            network_id: NetworkId::default(),
             user: s!("NickServ"),
             host: s!("services"),
             nick: s!("NickServ"),

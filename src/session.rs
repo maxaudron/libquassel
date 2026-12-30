@@ -29,7 +29,7 @@ pub struct Session {
     pub buffer_syncer: BufferSyncer,
     pub backlog_manager: BacklogManager,
     pub buffer_view_manager: BufferViewManager,
-    pub cert_manager: CertManager,
+    pub cert_manager: HashMap<IdentityId, CertManager>,
     pub core_info: CoreInfo,
     pub highlight_rule_manager: HighlightRuleManager,
     pub identities: HashMap<IdentityId, Identity>,
@@ -49,7 +49,7 @@ pub trait SessionManager {
     fn buffer_syncer(&mut self) -> impl DerefMut<Target = BufferSyncer>;
     fn backlog_manager(&mut self) -> impl DerefMut<Target = BacklogManager>;
     fn buffer_view_manager(&mut self) -> impl DerefMut<Target = BufferViewManager>;
-    fn cert_manager(&mut self) -> impl DerefMut<Target = CertManager>;
+    fn cert_manager(&mut self) -> impl DerefMut<Target = HashMap<IdentityId, CertManager>>;
     fn core_info(&mut self) -> impl DerefMut<Target = CoreInfo>;
     fn highlight_rule_manager(&mut self) -> impl DerefMut<Target = HighlightRuleManager>;
     fn identities(&mut self) -> impl DerefMut<Target = HashMap<IdentityId, Identity>>;
@@ -84,7 +84,16 @@ pub trait SessionManager {
                 Ok(())
             }
             Class::IgnoreListManager => self.ignore_list_manager().sync(msg),
-            Class::CertManager => self.cert_manager().sync(msg),
+            Class::CertManager => {
+                let identity_id: i32 = msg.object_name.parse()?;
+                if let Some(cert_manager) = self.cert_manager().get_mut(&identity_id.into()) {
+                    cert_manager.sync(msg)?;
+                } else {
+                    warn!("could not find CertManager for identity: {:?}", identity_id);
+                };
+
+                Ok(())
+            }
             Class::Network => {
                 let id: i32 = msg.object_name.parse()?;
                 if let Some(network) = self.networks().get_mut(&id.into()) {
@@ -210,38 +219,52 @@ pub trait SessionManager {
             Types::CoreData(data) => self.core_info().set_core_data(*data)?,
             Types::HighlightRuleManager(data) => self.highlight_rule_manager().init(*data),
             Types::IgnoreListManager(data) => self.ignore_list_manager().init(*data),
-            Types::CertManager(data) => self.cert_manager().init(*data),
-            Types::Network(network) => {
+            Types::CertManager(mut cert_manager) => {
+                let id: IdentityId = IdentityId(data.object_name.parse()?);
+                cert_manager.identity_id = id;
+                self.cert_manager().insert(id, *cert_manager);
+            }
+            Types::Network(mut network) => {
                 let id: NetworkId = NetworkId(data.object_name.parse()?);
+                network.id = id;
                 self.networks().insert(id, *network);
             }
             Types::Identity(identity) => {
                 let id: IdentityId = IdentityId(data.object_name.parse()?);
                 self.identities().insert(id, *identity);
             }
-            Types::IrcChannel(channel) => {
+            Types::IrcChannel(mut channel) => {
                 let mut name = data.object_name.split("/");
-                let id: i32 = name
+                let id = name
                     .next()
                     .ok_or(ProtocolError::BrokenObjectName(data.object_name.clone()))?
-                    .parse()?;
+                    .parse::<i32>()?
+                    .into();
                 let name = name
                     .next()
                     .ok_or(ProtocolError::BrokenObjectName(data.object_name.clone()))?;
-                if let Some(network) = self.networks().get_mut(&id.into()) {
+                channel.network_id = id;
+                if let Some(network) = self.networks().get_mut(&id) {
                     network.add_channel(name, *channel)
+                } else {
+                    warn!("got irc channel: {name} but its network ({id:?}) is not initialized yet")
                 }
+                // TODO this could potentially lead to problems if we get out of order messages
+                // and we get the channels before we could init the network
+                // same thing below
             }
-            Types::IrcUser(user) => {
+            Types::IrcUser(mut user) => {
                 let mut name = data.object_name.split("/");
-                let id: i32 = name
+                let id = name
                     .next()
                     .ok_or(ProtocolError::BrokenObjectName(data.object_name.clone()))?
-                    .parse()?;
+                    .parse::<i32>()?
+                    .into();
                 let name = name
                     .next()
                     .ok_or(ProtocolError::BrokenObjectName(data.object_name.clone()))?;
-                if let Some(network) = self.networks().get_mut(&id.into()) {
+                user.network_id = id;
+                if let Some(network) = self.networks().get_mut(&id) {
                     network.add_user(name, *user)
                 }
             }
@@ -271,7 +294,7 @@ impl SessionManager for Session {
         &mut self.buffer_view_manager
     }
 
-    fn cert_manager(&mut self) -> impl DerefMut<Target = CertManager> {
+    fn cert_manager(&mut self) -> impl DerefMut<Target = HashMap<IdentityId, CertManager>> {
         &mut self.cert_manager
     }
 

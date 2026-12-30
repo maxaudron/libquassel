@@ -2,12 +2,19 @@ use libquassel_derive::{NetworkList, NetworkMap};
 
 use crate::Result;
 use crate::message::{Class, Syncable};
+use crate::primitive::IdentityId;
 #[allow(unused_imports)]
 use crate::primitive::Variant;
 
 /// Store an Identities SSL Certificate and Key
 #[derive(Debug, Clone, PartialEq, NetworkList, NetworkMap, Default)]
 pub struct CertManager {
+    /// ID of the Identity this object belongs to
+    ///
+    /// Not present in the network presentation and must be initialized by the user or
+    /// [crate::session::SessionManager]
+    #[network(skip, default)]
+    pub identity_id: IdentityId,
     #[network(rename = "sslKey", variant = "ByteArray")]
     pub ssl_key: String,
     #[network(rename = "sslCert", variant = "ByteArray")]
@@ -54,8 +61,7 @@ impl crate::message::StatefulSyncableServer for CertManager {}
 impl Syncable for CertManager {
     const CLASS: Class = Class::CertManager;
 
-    // TODO IdentityId
     fn object_name(&self) -> Option<impl ToString> {
-        None::<String>
+        Some(self.identity_id.0)
     }
 }

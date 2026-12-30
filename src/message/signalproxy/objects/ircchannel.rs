@@ -7,7 +7,7 @@ use log::{error, warn};
 
 use crate::Result;
 use crate::message::{Class, Syncable, signalproxy::translation::NetworkMap};
-use crate::primitive::{StringList, USERTYPE, VariantMap};
+use crate::primitive::{NetworkId, StringList, USERTYPE, VariantMap};
 use crate::serialize::{Deserialize, Serialize, VariantType};
 
 use super::{ChanModes, ChannelModeType};
@@ -17,6 +17,14 @@ use super::{ChanModes, ChannelModeType};
 #[derive(Debug, Clone, PartialEq, Setters, NetworkList, NetworkMap)]
 #[network(repr = "maplist")]
 pub struct IrcChannel {
+    /// ID of the network this object belongs to
+    ///
+    /// Not present in the network presentation and must be initialized by the user or
+    /// [crate::session::SessionManager]
+    #[setter(skip)]
+    #[network(skip, default)]
+    pub network_id: NetworkId,
+
     #[setter(skip)]
     #[network(rename = "ChanModes", variant = "VariantMap", network = "map")]
     pub chan_modes: ChanModes,
@@ -31,6 +39,7 @@ pub struct IrcChannel {
     pub password: String,
     pub encrypted: bool,
 }
+
 
 impl VariantType for IrcChannel {
     const TYPE: u32 = USERTYPE;
@@ -232,9 +241,8 @@ impl crate::message::StatefulSyncableServer for IrcChannel {
 impl Syncable for IrcChannel {
     const CLASS: Class = Class::IrcChannel;
 
-    // TODO NetworkId
     fn object_name(&self) -> Option<impl ToString> {
-        Some(&self.name)
+        Some(format!("{}/{}", self.network_id.0, self.name))
     }
 }
 
@@ -307,6 +315,7 @@ mod tests {
     }
     fn get_runtime() -> IrcChannel {
         IrcChannel {
+            network_id: NetworkId::default(),
             chan_modes: ChanModes {
                 channel_modes_a: map! { 'b' => vec![s!("*!*@test"), s!("*!*@test2")] },
                 channel_modes_b: map! {},

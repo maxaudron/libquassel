@@ -136,12 +136,7 @@ pub(crate) fn from(fields: &[NetworkField]) -> Vec<TokenStream> {
         .iter()
         .map(|field| {
             let field_name = field.ident.as_ref().unwrap();
-
-            let unwrap = if field.default {
-                quote! { .unwrap_or_default() }
-            } else {
-                quote! { ? }
-            };
+            let field_type = &field.ty;
 
             let field_rename = match &field.rename {
                 Some(name) => name.clone(),
@@ -150,23 +145,23 @@ pub(crate) fn from(fields: &[NetworkField]) -> Vec<TokenStream> {
 
             let field_inner = match field.network {
                 super::NetworkRepr::List => quote! {
-                    libquassel::message::NetworkList::from_network_list(std::convert::TryInto::try_into(input.remove(0))#unwrap)?
+                    libquassel::message::NetworkList::from_network_list(std::convert::TryInto::try_into(input.remove(0))?)?
                 },
                 super::NetworkRepr::Map => quote! {
-                    libquassel::message::NetworkMap::from_network_map(&mut std::convert::TryInto::try_into(input.remove(0))#unwrap)?
+                    libquassel::message::NetworkMap::from_network_map(&mut std::convert::TryInto::try_into(input.remove(0))?)?
                 },
                 super::NetworkRepr::None => quote! {
-                    std::convert::TryInto::try_into(input.remove(0))#unwrap
+                    std::convert::TryInto::try_into(input.remove(0))?
                 },
             };
 
-            let unwrap = if field.default {
-                quote! { unwrap_or_default() }
-            } else {
-                quote! { ok_or(crate::ProtocolError::MissingField(#field_rename.to_string()))? }
-            };
+            let unwrap = quote! { ok_or(crate::ProtocolError::MissingField(#field_rename.to_string()))? };
 
-            if field.stringlist {
+            if field.default {
+                quote! {
+                    #field_name: #field_type::default(),
+                }
+            } else if field.stringlist {
                 let field_inner = match field.network {
                     super::NetworkRepr::List => quote! {
                         libquassel::message::NetworkList::from_network_list(input.remove(0))?
