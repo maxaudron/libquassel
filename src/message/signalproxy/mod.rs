@@ -98,6 +98,12 @@ impl MsgProxy {
 
         Ok(())
     }
+
+    pub fn send(&self, msg: Message) -> Result<()> {
+        self.sender.send(msg)
+            .map_err(MsgProxyError::ChannelError)?;
+        Ok(())
+    }
 }
 
 /// A base Syncable Object

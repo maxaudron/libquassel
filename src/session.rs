@@ -3,7 +3,10 @@
 //! This module provides a relativly generic example implementation for handling the whole quassel session in
 //! an application. This won't be usable in all cases but e.g. imediate mode GUIs can use it directly.
 
-use std::{collections::HashMap, ops::DerefMut};
+use std::{
+    collections::{HashMap, HashSet},
+    ops::DerefMut,
+};
 
 #[cfg(feature = "client")]
 use crate::message::StatefulSyncableClient;
@@ -13,9 +16,10 @@ use crate::message::StatefulSyncableServer;
 use log::{debug, error, warn};
 
 use crate::{
+    MsgProxyError,
     error::ProtocolError,
     message::{
-        Class, InitData, SyncMessage, Syncable,
+        Class, InitData, InitRequest, MSG_PROXY, SyncMessage, Syncable,
         handshake::SessionInit,
         objects::{Types, *},
     },
@@ -197,14 +201,42 @@ pub trait SessionManager {
         }
     }
 
-    /// Transfer data from [SessionInit] received after the handshake into our session stores
-    fn session_init(&mut self, data: SessionInit) {
+    /// Transfer data from [SessionInit] received after the handshake into our session stores and
+    /// send off initial [InitRequest] for networks and the [BufferViewManager]
+    fn session_init(&mut self, data: SessionInit) -> Result<(), ProtocolError> {
+        let proxy = MSG_PROXY.get().ok_or(MsgProxyError::NotInitialized)?;
+
+        let buffers = data.buffers;
+        let mut servers = HashSet::new();
+        buffers.iter().for_each(|b| {
+            servers.insert(b.network_id);
+        });
+
+        for id in servers {
+            proxy.send(
+                InitRequest {
+                    class_name: Network::CLASS,
+                    object_name: id.to_string(),
+                }
+                .into(),
+            )?;
+        }
+
+        proxy.send(
+            InitRequest {
+                class_name: BufferViewManager::CLASS,
+                object_name: String::default(),
+            }
+            .into(),
+        )?;
+
         for identity in data.identities {
             self.identities().insert(identity.identity_id, identity);
         }
 
-        self.buffers()
-            .extend(data.buffers.iter().cloned().map(|b| (b.id, b)));
+        self.buffers().extend(buffers.iter().cloned().map(|b| (b.id, b)));
+
+        Ok(())
     }
 
     /// Handles an [InitData] messages and initializes the SessionManagers Objects.
@@ -214,7 +246,18 @@ pub trait SessionManager {
             Types::AliasManager(data) => self.alias_manager().init(*data),
             Types::BufferSyncer(data) => self.buffer_syncer().init(*data),
             Types::BufferViewConfig(data) => self.buffer_view_manager().init_buffer_view_config(*data),
-            Types::BufferViewManager(data) => self.buffer_view_manager().init(*data),
+            Types::BufferViewManager(data) => {
+                for id in data.buffer_view_configs.keys() {
+                    MSG_PROXY.get().ok_or(MsgProxyError::NotInitialized)?.send(
+                        InitRequest {
+                            class_name: BufferViewManager::CLASS,
+                            object_name: id.to_string(),
+                        }
+                        .into(),
+                    )?;
+                }
+                self.buffer_view_manager().init(*data)
+            }
             Types::CoreInfo(data) => self.core_info().init(*data),
             Types::CoreData(data) => self.core_info().set_core_data(*data)?,
             Types::HighlightRuleManager(data) => self.highlight_rule_manager().init(*data),
