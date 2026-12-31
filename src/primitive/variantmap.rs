@@ -1,7 +1,7 @@
 use std::collections::HashMap;
 use std::vec::Vec;
 
-use log::trace;
+use tracing::trace;
 
 use crate::error::ProtocolError;
 use crate::serialize::*;

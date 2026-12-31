@@ -1,6 +1,8 @@
 use libquassel_derive::sync;
 use libquassel_derive::{NetworkList, NetworkMap};
 
+use tracing::debug;
+
 use crate::{
     ProtocolError, Result,
     message::{Class, Syncable},
@@ -147,7 +149,7 @@ impl crate::message::StatefulSyncableClient for BufferViewConfig {
     where
         Self: Sized,
     {
-        log::debug!("entering bufferviewconfig sync_custom()");
+        debug!("entering bufferviewconfig sync_custom()");
         match msg.slot_name.as_str() {
             "addBuffer" => self.add_buffer(
                 msg.params.remove(0).try_into()?,

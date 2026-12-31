@@ -71,7 +71,7 @@ impl Deserialize for OffsetDateTime {
             TimeSpec::UTC => UtcOffset::UTC,
             TimeSpec::LocalUnknown | TimeSpec::LocalStandard | TimeSpec::LocalDST => {
                 UtcOffset::current_local_offset().unwrap_or_else(|_| {
-                    log::warn!("could not get local offset defaulting to utc");
+                    tracing::warn!("could not get local offset defaulting to utc");
                     UtcOffset::UTC
                 })
             }

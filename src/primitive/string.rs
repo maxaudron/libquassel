@@ -3,7 +3,7 @@ extern crate byteorder;
 use std::result::Result;
 use std::vec::Vec;
 
-use log::trace;
+use tracing::trace;
 
 use crate::{error::ProtocolError, primitive, serialize::*, util};
 

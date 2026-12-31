@@ -33,7 +33,7 @@ pub use networkconfig::*;
 pub use networkinfo::*;
 
 use libquassel_derive::From;
-use log::debug;
+use tracing::debug;
 
 use super::{NetworkList, NetworkMap};
 use crate::Result;

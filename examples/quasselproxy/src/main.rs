@@ -24,7 +24,7 @@ use libquassel::{
     message::{ConnAck, HandshakeMessage},
 };
 
-use log::{debug, error, info, trace};
+use tracing::{debug, error, info, trace};
 
 #[tokio::main]
 async fn main() -> Result<(), Error> {

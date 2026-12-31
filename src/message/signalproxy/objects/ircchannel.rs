@@ -3,7 +3,7 @@ use std::collections::HashMap;
 #[cfg(feature = "server")]
 use libquassel_derive::sync;
 use libquassel_derive::{NetworkList, NetworkMap, Setters};
-use log::{error, warn};
+use tracing::{error, warn};
 
 use crate::Result;
 use crate::message::{Class, Syncable, signalproxy::translation::NetworkMap};

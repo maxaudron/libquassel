@@ -123,7 +123,7 @@ pub fn network_map(input: proc_macro::TokenStream) -> proc_macro::TokenStream {
             }
 
             fn from_network_map(input: &mut libquassel::primitive::VariantMap) -> crate::Result<Self> {
-                log::trace!("converting {} from network object: {:#?}", #name_str, input);
+                tracing::trace!("converting {} from network object: {:#?}", #name_str, input);
                 Ok(Self {
                     #(#from_network_map)*
                 })
@@ -199,7 +199,7 @@ pub fn network_list(input: proc_macro::TokenStream) -> proc_macro::TokenStream {
 
             fn from_network_list(input: libquassel::primitive::VariantList) -> crate::Result<Self> {
                 use crate::message::signalproxy::translation::NetworkMap;
-                log::trace!("converting {} from network object: {:#?}", #name_str, input);
+                tracing::trace!("converting {} from network object: {:#?}", #name_str, input);
                 let mut i = input.into_iter();
                 let mut map = libquassel::primitive::VariantMap::new();
 

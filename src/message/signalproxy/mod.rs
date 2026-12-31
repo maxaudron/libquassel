@@ -7,7 +7,7 @@ use crate::{
 use libquassel_derive::From;
 use rpccall::RpcCall;
 
-use log::debug;
+use tracing::debug;
 use num_derive::{FromPrimitive, ToPrimitive};
 
 mod class;

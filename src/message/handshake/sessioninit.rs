@@ -25,7 +25,7 @@ impl TryFrom<VariantMap> for SessionInit {
             .ok_or_else(|| ProtocolError::MissingField("SessionState".to_string()))?
             .try_into()?;
 
-        log::trace!("sessionstate: {:#?}", state);
+        tracing::trace!("sessionstate: {:#?}", state);
 
         let identities: VariantList = state
             .remove("Identities")

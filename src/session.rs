@@ -13,7 +13,7 @@ use crate::message::StatefulSyncableClient;
 #[cfg(feature = "server")]
 use crate::message::StatefulSyncableServer;
 
-use log::{debug, error, warn};
+use tracing::{debug, error, warn};
 
 use crate::{
     MsgProxyError,

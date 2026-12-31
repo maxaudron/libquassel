@@ -449,7 +449,6 @@ dependencies = [
  "jiff",
  "julianday",
  "libquassel-derive",
- "log",
  "num-derive",
  "num-traits",
  "once_cell",
