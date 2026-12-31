@@ -9,16 +9,17 @@ use crate::primitive::Variant;
 /// Store an Identities SSL Certificate and Key
 #[derive(Debug, Clone, PartialEq, NetworkList, NetworkMap, Default)]
 pub struct CertManager {
+    #[network(rename = "sslKey", variant = "ByteArray")]
+    pub ssl_key: String,
+    #[network(rename = "sslCert", variant = "ByteArray")]
+    pub ssl_cert: String,
+
     /// ID of the Identity this object belongs to
     ///
     /// Not present in the network presentation and must be initialized by the user or
     /// [crate::session::SessionManager]
     #[network(skip, default)]
     pub identity_id: IdentityId,
-    #[network(rename = "sslKey", variant = "ByteArray")]
-    pub ssl_key: String,
-    #[network(rename = "sslCert", variant = "ByteArray")]
-    pub ssl_cert: String,
 }
 
 impl CertManager {

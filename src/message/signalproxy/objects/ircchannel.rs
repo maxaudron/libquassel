@@ -17,14 +17,6 @@ use super::{ChanModes, ChannelModeType};
 #[derive(Debug, Clone, PartialEq, Setters, NetworkList, NetworkMap)]
 #[network(repr = "maplist")]
 pub struct IrcChannel {
-    /// ID of the network this object belongs to
-    ///
-    /// Not present in the network presentation and must be initialized by the user or
-    /// [crate::session::SessionManager]
-    #[setter(skip)]
-    #[network(skip, default)]
-    pub network_id: NetworkId,
-
     #[setter(skip)]
     #[network(rename = "ChanModes", variant = "VariantMap", network = "map")]
     pub chan_modes: ChanModes,
@@ -38,6 +30,15 @@ pub struct IrcChannel {
     pub topic: String,
     pub password: String,
     pub encrypted: bool,
+
+    /// ID of the network this object belongs to
+    ///
+    /// Not present in the network presentation and must be initialized by the user or
+    /// [crate::session::SessionManager]
+    #[setter(skip)]
+    #[network(skip, default)]
+    pub network_id: NetworkId,
+
 }
 
 impl VariantType for IrcChannel {

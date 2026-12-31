@@ -15,13 +15,6 @@ use libquassel_derive::{NetworkList, NetworkMap, Setters};
 #[derive(Debug, Clone, PartialEq, NetworkList, NetworkMap, Setters)]
 #[network(repr = "maplist")]
 pub struct IrcUser {
-    /// ID of the network this object belongs to
-    ///
-    /// Not present in the network presentation and must be initialized by the user or
-    /// [crate::session::SessionManager]
-    #[network(skip, default)]
-    pub network_id: NetworkId,
-
     pub user: String,
     pub host: String,
     pub nick: String,
@@ -51,6 +44,13 @@ pub struct IrcUser {
     pub channels: StringList,
     #[network(rename = "userModes")]
     pub user_modes: String,
+
+    /// ID of the network this object belongs to
+    ///
+    /// Not present in the network presentation and must be initialized by the user or
+    /// [crate::session::SessionManager]
+    #[network(rename = "test", skip, default)]
+    pub network_id: NetworkId,
 }
 
 impl VariantType for IrcUser {
