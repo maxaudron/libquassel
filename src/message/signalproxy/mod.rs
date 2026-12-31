@@ -36,9 +36,11 @@ pub static MSG_PROXY: OnceCell<MsgProxy> = OnceCell::new();
 #[derive(Debug, Clone)]
 #[allow(dead_code)]
 pub struct MsgProxy {
-    sender: crossbeam_channel::Sender<Message>,
-    receiver: crossbeam_channel::Receiver<Message>,
+    sender: flume::Sender<Message>,
+    receiver: flume::Receiver<Message>,
 }
+
+pub type MsgProxyReceiver = flume::Receiver<Message>;
 
 /// SyncProxy is used to have the library internals send [SyncMessage] and [RpcCall] messages to a
 /// handler of your choice.
@@ -47,8 +49,8 @@ pub struct MsgProxy {
 /// network loop for serialization and submission.
 impl MsgProxy {
     /// Initialize the global SYNC_PROXY object and return the receiver end for the [Message] channel
-    pub fn init(cap: usize) -> Result<crossbeam_channel::Receiver<Message>> {
-        let (sender, receiver) = crossbeam_channel::bounded(cap);
+    pub fn init(cap: usize) -> Result<flume::Receiver<Message>> {
+        let (sender, receiver) = flume::bounded(cap);
 
         MSG_PROXY
             .set(MsgProxy {

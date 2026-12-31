@@ -30,7 +30,7 @@ bitflags = "2"
 
 itertools = "0.16"
 
-crossbeam-channel = "0.5"
+flume = "0.12"
 once_cell = "1"
 
 libquassel-derive = { version = "1.0.0", path = "./derive" }

@@ -19,9 +19,7 @@ use crate::{
     MsgProxyError,
     error::ProtocolError,
     message::{
-        Class, InitData, InitRequest, MSG_PROXY, SyncMessage, Syncable,
-        handshake::SessionInit,
-        objects::{Types, *},
+        Class, InitData, InitRequest, MSG_PROXY, Message, SyncMessage, Syncable, handshake::SessionInit, objects::{Types, *}
     },
     primitive::{BufferId, BufferInfo, IdentityId, NetworkId},
 };

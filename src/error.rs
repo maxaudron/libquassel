@@ -1,4 +1,3 @@
-use crossbeam_channel::SendError;
 use thiserror::Error;
 
 use crate::message::Message;
@@ -81,7 +80,7 @@ pub enum MsgProxyError {
     #[error("SYNC_PROXY was not yet initialized")]
     NotInitialized,
     #[error("error sending to channel: {0}")]
-    ChannelError(#[from] SendError<Message>),
+    ChannelError(#[from] flume::SendError<Message>),
 }
 
 #[derive(Debug, Error)]
