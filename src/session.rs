@@ -19,7 +19,7 @@ use crate::{
     MsgProxyError,
     error::ProtocolError,
     message::{
-        Class, InitData, InitRequest, MSG_PROXY, Message, SyncMessage, Syncable, handshake::SessionInit, objects::{Types, *}
+        Class, InitData, InitRequest, MSG_PROXY, SyncMessage, Syncable, handshake::SessionInit, objects::{Types, *}
     },
     primitive::{BufferId, BufferInfo, IdentityId, NetworkId},
 };
@@ -248,7 +248,7 @@ pub trait SessionManager {
                 for id in data.buffer_view_configs.keys() {
                     MSG_PROXY.get().ok_or(MsgProxyError::NotInitialized)?.send(
                         InitRequest {
-                            class_name: BufferViewManager::CLASS,
+                            class_name: BufferViewConfig::CLASS,
                             object_name: id.to_string(),
                         }
                         .into(),

@@ -16,8 +16,12 @@ pub struct BufferViewManager {
     pub buffer_view_configs: HashMap<i32, Option<BufferViewConfig>>,
 }
 
-// TODO initialize the BufferViewConfigs from somewhere
-// TODO add buffer view configs, where does the data come from?
+impl BufferViewManager {
+    pub fn get_buffer_view_config(&self, id: i32) -> Option<&BufferViewConfig> {
+        self.buffer_view_configs.get(&id)?.as_ref()
+    }
+}
+
 impl BufferViewManager {
     pub fn request_create_buffer_view(&self, properties: BufferViewConfig) -> Result<()> {
         sync!("requestCreateBufferView", [properties.to_network_map()?])
