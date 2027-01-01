@@ -75,9 +75,9 @@ pub enum ProtocolError {
 
 #[derive(Debug, Error)]
 pub enum MsgProxyError {
-    #[error("SYNC_PROXY was already initialized")]
+    #[error("MSG_PROXY was already initialized")]
     AlreadyInitialized,
-    #[error("SYNC_PROXY was not yet initialized")]
+    #[error("MSG_PROXY was not yet initialized")]
     NotInitialized,
     #[error("error sending to channel: {0}")]
     ChannelError(#[from] flume::SendError<Message>),

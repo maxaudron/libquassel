@@ -205,6 +205,8 @@ pub trait SessionManager {
         let proxy = MSG_PROXY.get().ok_or(MsgProxyError::NotInitialized)?;
 
         let buffers = data.buffers;
+        self.backlog_manager().init_buffers(&buffers)?;
+
         let mut servers = HashSet::new();
         buffers.iter().for_each(|b| {
             servers.insert(b.network_id);
@@ -268,6 +270,7 @@ pub trait SessionManager {
             Types::Network(mut network) => {
                 let id: NetworkId = NetworkId(data.object_name.parse()?);
                 network.id = id;
+                network.network_info.network_id = id;
                 self.networks().insert(id, *network);
             }
             Types::Identity(identity) => {

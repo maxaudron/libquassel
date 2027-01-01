@@ -6,7 +6,7 @@ use crate::{error::ProtocolError, serialize::*};
 /// The BufferInfo struct represents a BufferInfo as received in IRC
 ///
 /// BufferInfo is, like all other struct based types, serialized sequentially.
-#[derive(Clone, Debug, std::cmp::PartialEq)]
+#[derive(Clone, Debug, Default, std::cmp::PartialEq)]
 pub struct BufferInfo {
     /// a unique, sequential id for the buffer
     pub id: BufferId,
@@ -15,6 +15,7 @@ pub struct BufferInfo {
     /// The Type of the Buffer
     pub buffer_type: BufferType,
     /// BufferName as displayed to the user
+    /// This is empty for [BufferType::Status] and the network name should be used instead.
     pub name: String,
 }
 
@@ -62,8 +63,9 @@ impl VariantType for BufferInfo {
 
 /// The Type of the Buffer
 #[repr(i16)]
-#[derive(Copy, Clone, Debug, std::cmp::PartialEq)]
+#[derive(Copy, Clone, Debug, Default, std::cmp::PartialEq)]
 pub enum BufferType {
+    #[default]
     Status = 0x01,
     Channel = 0x02,
     Query = 0x04,
